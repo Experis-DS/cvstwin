@@ -1,0 +1,45 @@
+{
+  "name": "cvs-store-intelligence-twin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "gen:data": "tsx tools/gen-data.ts",
+    "build:conus": "node tools/build-conus.mjs",
+    "test": "playwright test",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "shot": "node tools/shot.mjs",
+    "release": "bash tools/release.sh"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.8",
+    "@react-three/fiber": "^9.7.0",
+    "@types/three": "^0.186.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-is": "^19.3.0",
+    "recharts": "^3.10.1",
+    "three": "^0.186.0",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "oxlint": "^1.81.0",
+    "tailwindcss": "^4.3.3",
+    "topojson-client": "^3.1.0",
+    "tsx": "^4.23.13",
+    "typescript": "~6.0.2",
+    "us-atlas": "^3.0.1",
+    "vite": "^8.3.0"
+  },
+  "description": "Store Intelligence Twin: a digital twin of a retail pharmacy estate, from the national map to a single shelf."
+}

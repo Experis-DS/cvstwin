@@ -1,0 +1,317 @@
+{
+ "program": "Store Intelligence Twin",
+ "client": "CVS Health",
+ "integrations": {
+  "tasks": "Task app",
+  "teams": "Teams",
+  "radio": "Handheld",
+  "inventory": "Inventory",
+  "pos": "POS",
+  "rx": "Pharmacy system",
+  "planogram": "Planogram",
+  "facilities": "Facilities desk",
+  "vision": "Store vision"
+ },
+ "categories": [
+  {
+   "id": "coldflu",
+   "name": "Cough, cold & flu",
+   "skus": [
+    "Daytime cold & flu caplets 24 ct",
+    "Nighttime cold & flu liquid 12 oz",
+    "Cough drops honey lemon 80 ct",
+    "Chest congestion tablets 20 ct",
+    "Saline nasal spray 1.5 oz",
+    "Throat lozenges cherry 18 ct",
+    "Children's cough syrup 4 oz",
+    "Vapor rub 3.5 oz"
+   ]
+  },
+  {
+   "id": "pain",
+   "name": "Pain relief",
+   "skus": [
+    "Ibuprofen 200 mg 100 ct",
+    "Acetaminophen 500 mg 100 ct",
+    "Naproxen sodium 220 mg 50 ct",
+    "Aspirin 81 mg 120 ct",
+    "Pain relief patches 5 ct",
+    "Children's ibuprofen 4 oz",
+    "Arthritis gel 3.5 oz",
+    "Migraine caplets 24 ct"
+   ]
+  },
+  {
+   "id": "allergy",
+   "name": "Allergy & sinus",
+   "skus": [
+    "Cetirizine 10 mg 30 ct",
+    "Loratadine 10 mg 30 ct",
+    "Fexofenadine 180 mg 15 ct",
+    "Nasal allergy spray 120 sprays",
+    "Eye allergy drops 0.34 oz",
+    "Children's allergy liquid 4 oz",
+    "Sinus rinse kit",
+    "Diphenhydramine 25 mg 48 ct"
+   ]
+  },
+  {
+   "id": "vitamins",
+   "name": "Vitamins & supplements",
+   "skus": [
+    "Vitamin D3 2000 IU 100 ct",
+    "Multivitamin adult 130 ct",
+    "Vitamin C 1000 mg 60 ct",
+    "Magnesium 250 mg 100 ct",
+    "Omega-3 fish oil 90 ct",
+    "Probiotic daily 30 ct",
+    "Melatonin 5 mg 90 ct",
+    "Prenatal multivitamin 60 ct"
+   ]
+  },
+  {
+   "id": "digestive",
+   "name": "Digestive health",
+   "skus": [
+    "Antacid tablets 96 ct",
+    "Omeprazole 20 mg 14 ct",
+    "Fiber supplement 13 oz",
+    "Anti-diarrheal caplets 12 ct",
+    "Gas relief softgels 30 ct",
+    "Electrolyte drink mix 6 ct",
+    "Stool softener 60 ct",
+    "Lactase tablets 32 ct"
+   ]
+  },
+  {
+   "id": "oral",
+   "name": "Oral care",
+   "skus": [
+    "Whitening toothpaste 4.8 oz",
+    "Cavity protection toothpaste 6 oz",
+    "Soft toothbrush 2 pk",
+    "Mouthwash mint 16.9 oz",
+    "Dental floss 54 yd",
+    "Electric brush heads 3 ct",
+    "Denture cleanser 84 ct",
+    "Kids toothpaste 4.2 oz"
+   ]
+  },
+  {
+   "id": "skin",
+   "name": "Skin care",
+   "skus": [
+    "Daily moisturizer SPF 30 2.5 oz",
+    "Gentle face cleanser 8 oz",
+    "Body lotion 18 oz",
+    "Sunscreen SPF 50 6 oz",
+    "Acne spot treatment 0.75 oz",
+    "Hand cream 3 oz",
+    "Lip balm 3 pk",
+    "Micellar water 13.5 oz"
+   ]
+  },
+  {
+   "id": "hair",
+   "name": "Hair care",
+   "skus": [
+    "Moisture shampoo 12.6 oz",
+    "Moisture conditioner 12.6 oz",
+    "Dandruff shampoo 13.5 oz",
+    "Hair spray 11 oz",
+    "Styling gel 6 oz",
+    "Root touch-up kit",
+    "Kids 2-in-1 shampoo 10 oz",
+    "Dry shampoo 5 oz"
+   ]
+  },
+  {
+   "id": "cosmetics",
+   "name": "Cosmetics",
+   "skus": [
+    "Mascara black 0.3 oz",
+    "Liquid foundation 1 oz",
+    "Concealer 0.2 oz",
+    "Lipstick classic red",
+    "Nail polish sheer pink",
+    "Makeup remover wipes 25 ct",
+    "Brow pencil",
+    "Setting powder 0.35 oz"
+   ]
+  },
+  {
+   "id": "shave",
+   "name": "Shave & deodorant",
+   "skus": [
+    "5-blade razor handle + 2",
+    "Razor refills 8 ct",
+    "Shave gel 7 oz",
+    "Antiperspirant stick 2.6 oz",
+    "Deodorant spray 3.8 oz",
+    "Disposable razors 12 ct",
+    "Aftershave balm 3.4 oz",
+    "Body wash 18 oz"
+   ]
+  },
+  {
+   "id": "baby",
+   "name": "Baby",
+   "skus": [
+    "Diapers size 3 27 ct",
+    "Baby wipes 3 pk",
+    "Infant formula 12.4 oz",
+    "Diaper rash cream 4 oz",
+    "Baby wash 13.6 oz",
+    "Infant pain reliever 2 oz",
+    "Training pants 22 ct",
+    "Pacifiers 2 pk"
+   ]
+  },
+  {
+   "id": "household",
+   "name": "Household & paper",
+   "skus": [
+    "Bath tissue 12 rolls",
+    "Paper towels 6 rolls",
+    "Laundry detergent 46 oz",
+    "Dish soap 19 oz",
+    "Disinfecting wipes 75 ct",
+    "Trash bags 40 ct",
+    "Facial tissue 3 pk",
+    "Hand soap 7.5 oz"
+   ]
+  },
+  {
+   "id": "snacks",
+   "name": "Snacks & candy",
+   "skus": [
+    "Trail mix 9 oz",
+    "Peanut butter cups 2 pk",
+    "Sea salt chips 8 oz",
+    "Gummy bears 5 oz",
+    "Protein bar 6 ct",
+    "Dark chocolate bar 3.5 oz",
+    "Mixed nuts 10 oz",
+    "Mint gum 3 pk"
+   ]
+  },
+  {
+   "id": "beverages",
+   "name": "Beverages",
+   "skus": [
+    "Spring water 24 pk",
+    "Electrolyte drink 20 oz",
+    "Sparkling water 8 pk",
+    "Cold brew coffee 11 oz",
+    "Orange juice 12 oz",
+    "Energy drink 16 oz",
+    "Iced tea 18.5 oz",
+    "Protein shake 4 pk"
+   ]
+  },
+  {
+   "id": "firstaid",
+   "name": "First aid",
+   "skus": [
+    "Adhesive bandages 100 ct",
+    "Antibiotic ointment 1 oz",
+    "Gauze pads 25 ct",
+    "Hydrocortisone cream 1 oz",
+    "Elastic bandage 3 in",
+    "Digital thermometer",
+    "Rubbing alcohol 16 oz",
+    "Instant cold pack 2 ct"
+   ]
+  },
+  {
+   "id": "electronics",
+   "name": "Batteries & electronics",
+   "skus": [
+    "AA batteries 16 pk",
+    "AAA batteries 16 pk",
+    "USB-C cable 6 ft",
+    "Wall charger 20W",
+    "Wired earbuds",
+    "Reading glasses +1.50",
+    "Phone car mount",
+    "Portable charger 5000 mAh"
+   ]
+  }
+ ],
+ "seasonal": [
+  "Holiday gift sets",
+  "Boxed holiday cards",
+  "String lights 100 ct",
+  "Gift wrap 3 pk",
+  "Holiday candy tin",
+  "Stocking stuffers",
+  "Cold-weather lip care set",
+  "Hand warmer 10 pk"
+ ],
+ "endcaps": [
+  "Weekly circular: vitamins buy 1 get 1",
+  "Cough & cold season",
+  "Store-brand value wall",
+  "New in beauty",
+  "Grab-and-go snacks",
+  "Cold drinks cooler",
+  "Seasonal gifts",
+  "Photo gifts & frames",
+  "Immune support",
+  "Travel sizes"
+ ],
+ "locked": [
+  {
+   "id": "razors",
+   "name": "Razors & blades"
+  },
+  {
+   "id": "fragrance",
+   "name": "Fragrance"
+  },
+  {
+   "id": "formula",
+   "name": "Infant formula"
+  },
+  {
+   "id": "allergyOtc",
+   "name": "Allergy & sleep aids"
+  },
+  {
+   "id": "cosmeticsPremium",
+   "name": "Premium skin care"
+  },
+  {
+   "id": "whitening",
+   "name": "Teeth whitening"
+  },
+  {
+   "id": "electronicsLocked",
+   "name": "Headphones & chargers"
+  },
+  {
+   "id": "laundry",
+   "name": "Laundry detergent"
+  }
+ ],
+ "signTypes": [
+  "Shelf price tag",
+  "ExtraCare promo tag",
+  "Weekly circular sign",
+  "Clearance tag",
+  "End-cap header",
+  "Seasonal header"
+ ],
+ "vision": {
+  "label": "Store vision",
+  "cadence": "hourly index, live on request",
+  "feed": "",
+  "sources": [
+   "Ceiling domes",
+   "Shelf-edge cameras",
+   "Queue cameras",
+   "Cart & basket cameras",
+   "Colleague handhelds"
+  ]
+ }
+}

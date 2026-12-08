@@ -1,0 +1,164 @@
+[
+ {
+  "id": "hurricane",
+  "kind": "weather",
+  "label": "Hurricane watch",
+  "short": "Hurricane watch",
+  "hotkey": "H",
+  "brief": "Gulf and Florida: pre-storm rush on water, batteries and refills; shelves empty fast, lines build",
+  "description": "A hurricane watch is issued for the Gulf coast. Traffic surges 36 hours ahead of landfall, water, batteries, first aid and shelf-stable snacks sell out, prescription refills pull forward and lines build at the front and the pharmacy.",
+  "source": "NWS watch and warning products, 36 to 48 hours ahead",
+  "markets": [
+   "Miami",
+   "Tampa",
+   "Orlando",
+   "Jacksonville",
+   "Fort Myers",
+   "New Orleans",
+   "Houston",
+   "Mobile",
+   "Pensacola",
+   "Baton Rouge",
+   "Corpus Christi",
+   "Lakeland",
+   "Tallahassee"
+  ],
+  "urgency": {
+   "aisles": 0.35,
+   "endcaps": 0.2,
+   "checkout": 0.25,
+   "pharmacy": 0.3,
+   "floor": 0.1
+  },
+  "extraBeacons": [
+   {
+    "zone": "endcaps",
+    "anchor": "endcap[0]",
+    "label": "Storm-prep end cap selling through"
+   }
+  ]
+ },
+ {
+  "id": "winterStorm",
+  "kind": "weather",
+  "label": "Winter storm warning",
+  "short": "Winter storm",
+  "hotkey": "W",
+  "brief": "Northeast and Midwest: traffic down a third, deliveries slip a day, wet floors at the door",
+  "description": "A winter storm warning covers the Northeast and Midwest. Fewer shoppers come in, colleagues struggle to get to work, replenishment trucks slip a day and tracked-in snow raises wet-floor alerts at the entrance.",
+  "source": "NWS winter products, store-hours system, delivery ETAs",
+  "regions": [
+   "Northeast",
+   "Midwest"
+  ],
+  "urgency": {
+   "floor": 0.35,
+   "aisles": 0.15,
+   "seasonal": 0.15,
+   "pharmacy": 0.1
+  },
+  "extraBeacons": [
+   {
+    "zone": "floor",
+    "anchor": "spot[0]",
+    "label": "Wet floor at entrance"
+   }
+  ]
+ },
+ {
+  "id": "heat",
+  "kind": "weather",
+  "label": "Heat advisory",
+  "short": "Heat advisory",
+  "hotkey": "T",
+  "brief": "Southwest: cold drinks, sun care and electrolytes pull forward; seasonal aisle sells through",
+  "description": "Excessive-heat advisories across the Southwest. Beverages, sun care and electrolyte drinks sell ahead of plan, the seasonal aisle empties early and cooler end caps need filling twice a day.",
+  "source": "NWS heat products, POS item velocity",
+  "markets": [
+   "Phoenix",
+   "Las Vegas",
+   "Tucson",
+   "Riverside",
+   "El Paso",
+   "Albuquerque",
+   "Bakersfield",
+   "Fresno"
+  ],
+  "urgency": {
+   "seasonal": 0.3,
+   "endcaps": 0.25,
+   "aisles": 0.1
+  },
+  "extraBeacons": [
+   {
+    "zone": "seasonal",
+    "anchor": "seasonal.bay[0]",
+    "label": "Sun care selling ahead of plan"
+   }
+  ]
+ },
+ {
+  "id": "fluSurge",
+  "kind": "health",
+  "label": "Cold and flu activity high",
+  "short": "Cold & flu high",
+  "hotkey": "F",
+  "brief": "Southeast and South Central: cough-cold shelves thin out, pharmacy and clinic waits climb, vaccine walk-ins double",
+  "description": "Influenza-like illness is running high across the Southeast and South Central. Cough, cold and pain relief sell through, locked allergy and sleep aids see more approaches, and pharmacy pick-up, vaccine walk-ins and MinuteClinic waits all climb.",
+  "source": "CDC respiratory illness activity by state, OTC item velocity, vaccine bookings",
+  "regions": [
+   "Southeast",
+   "South Central"
+  ],
+  "urgency": {
+   "pharmacy": 0.35,
+   "aisles": 0.25,
+   "services": 0.25,
+   "locked": 0.15,
+   "endcaps": 0.1
+  },
+  "extraBeacons": [
+   {
+    "zone": "aisles",
+    "anchor": "aisle[0]",
+    "label": "Cough and cold selling through"
+   }
+  ]
+ },
+ {
+  "id": "festival",
+  "kind": "event",
+  "label": "Events and festivals nearby",
+  "short": "Events nearby",
+  "hotkey": "E",
+  "brief": "event markets: foot traffic up a third near venues; snacks, drinks, sun care and photo run hot",
+  "description": "A festival weekend, a marathon or a home game puts tens of thousands of people within walking distance of a store. Traffic climbs, grab-and-go categories and the seasonal aisle sell through, lines build and the floor needs more recovery.",
+  "source": "City permits and venue calendars, ticketing feeds, mobility data",
+  "markets": [
+   "New Orleans",
+   "Austin",
+   "Chicago",
+   "Miami",
+   "Los Angeles",
+   "Nashville",
+   "Boston",
+   "New York",
+   "Las Vegas",
+   "Kansas City"
+  ],
+  "urgency": {
+   "checkout": 0.3,
+   "floor": 0.3,
+   "seasonal": 0.2,
+   "entrance": 0.15,
+   "locked": 0.15
+  },
+  "extraBeacons": [
+   {
+    "zone": "checkout",
+    "anchor": "checkout.lane[0]",
+    "label": "Event crowd at the front"
+   }
+  ]
+ }
+]

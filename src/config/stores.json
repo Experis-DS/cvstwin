@@ -1,0 +1,218 @@
+[
+ {
+  "id": "manhattan-midtown-west",
+  "number": "2417",
+  "name": "Manhattan \u2014 Midtown West",
+  "city": "New York",
+  "market": "New York",
+  "district": "New York D01",
+  "region": "Northeast",
+  "area": "Urban",
+  "layout": "N/S",
+  "features": {
+   "inTarget": false,
+   "multiLevel": true,
+   "minuteClinic": false,
+   "driveThru": false,
+   "open24": true,
+   "photoLab": true
+  },
+  "lat": 40.7612,
+  "lng": -73.9897,
+  "drillable": true,
+  "template": {
+   "footprint": "L",
+   "aisles": 9,
+   "endCaps": 10,
+   "lockedCases": 8,
+   "registers": 4,
+   "selfCheckouts": 6,
+   "rxWindows": 3
+  },
+  "story": {
+   "lockedSlow": 1.0,
+   "trafficHigh": 0.9
+  },
+  "storyLine": "24-hour, two-level urban store with the highest traffic in the district. Eight locked cases and not enough hands at the evening peak."
+ },
+ {
+  "id": "providence-north-main",
+  "number": "0168",
+  "name": "Providence \u2014 North Main",
+  "city": "Providence",
+  "market": "Providence",
+  "district": "Providence D01",
+  "region": "Northeast",
+  "area": "Suburban",
+  "layout": "N/S",
+  "features": {
+   "inTarget": false,
+   "multiLevel": false,
+   "minuteClinic": false,
+   "driveThru": true,
+   "open24": false,
+   "photoLab": true
+  },
+  "lat": 41.8456,
+  "lng": -71.4064,
+  "drillable": true,
+  "template": {
+   "footprint": "M",
+   "aisles": 7,
+   "endCaps": 8,
+   "lockedCases": 5,
+   "registers": 2,
+   "selfCheckouts": 4,
+   "rxWindows": 3
+  },
+  "story": {
+   "messy": 0.8,
+   "resetLag": 0.7
+  },
+  "storyLine": "Suburban store running behind on the seasonal reset, with the floor showing it."
+ },
+ {
+  "id": "miami-coral-way",
+  "number": "5092",
+  "name": "Miami \u2014 Coral Way",
+  "city": "Miami",
+  "market": "Miami",
+  "district": "Miami D02",
+  "region": "Southeast",
+  "area": "Urban",
+  "layout": "Drive aisle",
+  "features": {
+   "inTarget": false,
+   "multiLevel": false,
+   "minuteClinic": true,
+   "driveThru": true,
+   "open24": true,
+   "photoLab": true
+  },
+  "lat": 25.7502,
+  "lng": -80.2496,
+  "drillable": true,
+  "template": {
+   "footprint": "M",
+   "aisles": 7,
+   "endCaps": 8,
+   "lockedCases": 6,
+   "registers": 3,
+   "selfCheckouts": 4,
+   "rxWindows": 3
+  },
+  "story": {
+   "rxBacklog": 0.9,
+   "understaffed": 0.5
+  },
+  "storyLine": "24-hour store with a drive-thru and a MinuteClinic. The pharmacy queue runs long every evening."
+ },
+ {
+  "id": "dallas-preston-road",
+  "number": "7340",
+  "name": "Dallas \u2014 Preston Road",
+  "city": "Dallas",
+  "market": "Dallas\u2013Fort Worth",
+  "district": "Dallas\u2013Fort Worth D03",
+  "region": "South Central",
+  "area": "Suburban",
+  "layout": "Drive aisle",
+  "features": {
+   "inTarget": false,
+   "multiLevel": false,
+   "minuteClinic": true,
+   "driveThru": true,
+   "open24": false,
+   "photoLab": true
+  },
+  "lat": 32.9126,
+  "lng": -96.8042,
+  "drillable": true,
+  "template": {
+   "footprint": "L",
+   "aisles": 9,
+   "endCaps": 10,
+   "lockedCases": 6,
+   "registers": 3,
+   "selfCheckouts": 6,
+   "rxWindows": 3
+  },
+  "story": {
+   "oos": 0.9,
+   "tagGaps": 0.6
+  },
+  "storyLine": "Large suburban store with holes on the shelf and tags trailing the last price change."
+ },
+ {
+  "id": "minneapolis-in-target-nicollet",
+  "number": "16552",
+  "name": "Minneapolis \u2014 in Target, Nicollet",
+  "city": "Minneapolis",
+  "market": "Minneapolis",
+  "district": "Minneapolis D01",
+  "region": "Midwest",
+  "area": "Urban",
+  "layout": "N/S",
+  "features": {
+   "inTarget": true,
+   "multiLevel": false,
+   "minuteClinic": true,
+   "driveThru": false,
+   "open24": false,
+   "photoLab": false
+  },
+  "lat": 44.9736,
+  "lng": -93.2733,
+  "drillable": true,
+  "template": {
+   "footprint": "S",
+   "aisles": 3,
+   "endCaps": 2,
+   "lockedCases": 1,
+   "registers": 1,
+   "selfCheckouts": 0,
+   "rxWindows": 2
+  },
+  "story": {
+   "rxBacklog": 0.5
+  },
+  "storyLine": "Pharmacy inside a Target: three health aisles, one locked case, and a pick-up line that shares the host store's rush."
+ },
+ {
+  "id": "los-angeles-sunset",
+  "number": "9614",
+  "name": "Los Angeles \u2014 Sunset",
+  "city": "Los Angeles",
+  "market": "Los Angeles",
+  "district": "Los Angeles D04",
+  "region": "West",
+  "area": "Urban",
+  "layout": "N/S",
+  "features": {
+   "inTarget": false,
+   "multiLevel": false,
+   "minuteClinic": false,
+   "driveThru": false,
+   "open24": true,
+   "photoLab": true
+  },
+  "lat": 34.0983,
+  "lng": -118.3267,
+  "drillable": true,
+  "template": {
+   "footprint": "M",
+   "aisles": 7,
+   "endCaps": 8,
+   "lockedCases": 7,
+   "registers": 2,
+   "selfCheckouts": 4,
+   "rxWindows": 3
+  },
+  "story": {
+   "lockedSlow": 0.7,
+   "scoTrouble": 0.8,
+   "messy": 0.4
+  },
+  "storyLine": "24-hour urban store: most of the health and beauty aisle is behind glass and self-checkout needs a colleague one visit in five."
+ }
+]

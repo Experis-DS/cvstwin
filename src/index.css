@@ -1,0 +1,89 @@
+/* Plain CSS: the build needs no CSS framework. A small reset, the tokens, and a handful of shared classes. */
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, h4, p, ul, ol, figure { margin: 0; padding: 0; font-size: inherit; font-weight: inherit; }
+ul, ol { list-style: none; }
+img, svg { display: block; }
+table { border-collapse: collapse; }
+
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('/fonts/SourceSans3-var.woff') format('woff');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Mirrors src/style/tokens.ts — the scene reads the constants, the UI reads these. */
+:root {
+  --color-bg: #FCFCFC;
+  --color-surface: #FFFFFF;
+  --color-plane: #F5F5F6;
+  --color-line: #E4E5E8;
+  --color-line-strong: #C9CBD0;
+  --color-ink: #1C1C1E;
+  --color-ink-muted: #62656B;
+  --color-ink-faint: #8D9096;
+  --color-accent: #CC0000;
+  --color-accent-dark: #A30000;
+  --color-accent-wash: #FCEDED;
+  --font-sans: 'CVS Health Sans', 'Source Sans 3', 'Helvetica Neue', Arial, sans-serif;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.4;
+}
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+.tnum { font-variant-numeric: tabular-nums; }
+.pnum { font-variant-numeric: proportional-nums; }
+/* Quiet section caption: sentence case, no tracking. */
+.cap { font-size: 12.5px; color: var(--color-ink-muted); }
+.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; }
+.float { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 12px; box-shadow: 0 1px 2px rgba(20,20,25,.05), 0 8px 28px rgba(20,20,25,.08); }
+.rule { border-top: 1px solid var(--color-line); }
+
+.btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--color-line-strong); background: var(--color-surface); color: var(--color-ink); font-size: 13.5px; font-weight: 500; white-space: nowrap; transition: border-color .12s, background .12s; }
+.btn:hover { border-color: var(--color-ink); }
+.btn:focus-visible, .chip:focus-visible, .tab:focus-visible, .linkish:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.btn.primary { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.btn.primary:hover { background: var(--color-accent-dark); border-color: var(--color-accent-dark); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--color-ink-muted); }
+.btn.ghost:hover { background: var(--color-plane); color: var(--color-ink); }
+.btn.sm { height: 27px; padding: 0 9px; font-size: 12.5px; border-radius: 7px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary:disabled { opacity: 1; background: var(--color-plane); border-color: var(--color-line); color: var(--color-ink-faint); }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--color-line-strong); background: var(--color-surface); font-size: 13px; color: var(--color-ink-muted); white-space: nowrap; transition: border-color .12s, color .12s, background .12s; }
+.chip:hover { border-color: var(--color-ink); color: var(--color-ink); }
+.chip.on { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
+.chip.signal.on { background: var(--color-accent); border-color: var(--color-accent); }
+
+.tab { background: none; border: none; padding: 8px 2px 10px; margin-bottom: -1px; font-size: 14px; color: var(--color-ink-muted); border-bottom: 2px solid transparent; }
+.tab:hover { color: var(--color-ink); }
+.tab.on { color: var(--color-ink); font-weight: 600; border-bottom-color: var(--color-accent); }
+
+.linkish { background: none; border: none; padding: 0; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-line-strong); text-underline-offset: 3px; }
+.linkish:hover { text-decoration-color: var(--color-accent); }
+
+/* Any number that opens its chart: a dotted underline says "there is more behind this". */
+.lens { background: none; border: none; padding: 0; text-align: left; border-bottom: 1px dotted var(--color-line-strong); }
+.lens:hover { border-bottom-color: var(--color-accent); }
+
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .22s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+
+/* Dashboard grid: twelve columns that fold to one on narrow screens. */
+.dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 1180px) { .dash-grid > section { grid-column: 1 / -1 !important; } }

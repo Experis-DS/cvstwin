@@ -1,0 +1,1799 @@
+[
+ {
+  "id": "entrance",
+  "name": "Entrance & traffic",
+  "short": "Traffic",
+  "hotkey": "1",
+  "priority": "Traffic in and out, time in store",
+  "panel": "traffic",
+  "anchor": "entrance.center",
+  "stop": "entrance",
+  "kpis": [
+   "traffic",
+   "timeInStore"
+  ],
+  "talkingPoint": "Door sensors and the entrance camera count every entry and exit. Time in store is the gap between the two, so trends by hour and by day of week come for free.",
+  "signals": [
+   "door counters",
+   "entrance camera",
+   "POS transactions",
+   "weather feed"
+  ],
+  "metrics": [
+   {
+    "id": "entries",
+    "label": "Entries per hour",
+    "unit": "/hr",
+    "better": "high",
+    "role": "headline",
+    "curve": {
+     "base": 62,
+     "bumps": [
+      [
+       8.5,
+       14,
+       1.0
+      ],
+      [
+       12.5,
+       28,
+       1.6
+      ],
+      [
+       17.5,
+       46,
+       2.0
+      ]
+     ],
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "trafficHigh": 0.9
+    },
+    "scenario": {
+     "hurricane": 1.45,
+     "winterStorm": 0.6,
+     "fluSurge": 1.18,
+     "festival": 1.35,
+     "heat": 1.1
+    }
+   },
+   {
+    "id": "trafficVsFc",
+    "label": "Traffic vs. forecast",
+    "unit": "%",
+    "better": "high",
+    "warn": 92,
+    "alert": 82,
+    "role": "support",
+    "curve": {
+     "base": 101,
+     "bumps": [
+      [
+       12.5,
+       4,
+       1.5
+      ],
+      [
+       17.5,
+       6,
+       2
+      ]
+     ],
+     "noise": 0.03,
+     "decimals": 0
+    },
+    "storyBias": {
+     "trafficHigh": 0.5
+    },
+    "scenario": {
+     "hurricane": 1.32,
+     "winterStorm": 0.66,
+     "fluSurge": 1.12,
+     "festival": 1.24,
+     "heat": 1.06
+    },
+    "kpi": "traffic"
+   },
+   {
+    "id": "timeInStore",
+    "label": "Time in store",
+    "unit": "min",
+    "better": "low",
+    "role": "support",
+    "curve": {
+     "base": 11.4,
+     "bumps": [
+      [
+       17.5,
+       2.2,
+       2
+      ]
+     ],
+     "noise": 0.06,
+     "min": 3,
+     "decimals": 1
+    },
+    "storyBias": {
+     "rxBacklog": 0.5,
+     "understaffed": 0.4,
+     "lockedSlow": 0.3
+    },
+    "scenario": {
+     "fluSurge": 1.12,
+     "hurricane": 1.15
+    },
+    "kpi": "timeInStore"
+   },
+   {
+    "id": "occupancy",
+    "label": "Shoppers in store now",
+    "unit": "n",
+    "better": "high",
+    "curve": {
+     "base": 14,
+     "bumps": [
+      [
+       12.5,
+       7,
+       1.6
+      ],
+      [
+       17.5,
+       12,
+       2
+      ]
+     ],
+     "noise": 0.12,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "trafficHigh": 0.8
+    },
+    "scenario": {
+     "hurricane": 1.5,
+     "winterStorm": 0.6,
+     "festival": 1.35
+    }
+   },
+   {
+    "id": "walkOuts",
+    "label": "Left without buying",
+    "unit": "%",
+    "better": "low",
+    "warn": 25,
+    "alert": 33,
+    "curve": {
+     "base": 19,
+     "noise": 0.07,
+     "min": 5,
+     "decimals": 0
+    },
+    "storyBias": {
+     "oos": 0.5,
+     "lockedSlow": 0.5,
+     "understaffed": 0.4
+    },
+    "scenario": {
+     "hurricane": 1.15
+    }
+   }
+  ],
+  "narrativeTemplate": "{{entries}} are coming through the door, {{trafficVsFc}} of forecast, and the average visit runs {{timeInStore}}. {{occupancy}} shoppers are in the store now; {{walkOuts}} of visits end without a purchase.",
+  "actions": [
+   {
+    "id": "staffPeak",
+    "label": "Move one colleague to the front for the evening peak",
+    "impact": "Left without buying {{walkOuts}} \u2192 {{walkOuts-3}}",
+    "owner": "storeManager",
+    "via": "tasks"
+   },
+   {
+    "id": "shareTrend",
+    "label": "Send the hour-by-day traffic pattern to the district leader",
+    "impact": "Staffing plan review this week",
+    "owner": "districtLeader",
+    "via": "teams"
+   }
+  ]
+ },
+ {
+  "id": "checkout",
+  "name": "Front checkout",
+  "short": "Checkout",
+  "hotkey": "2",
+  "priority": "Wait times: staffed and self-checkout",
+  "panel": "queue",
+  "anchor": "checkout.center",
+  "subAnchors": [
+   "checkout.lane[*]",
+   "sco.kiosk[*]"
+  ],
+  "stop": "checkout",
+  "excludeIf": [
+   "inTarget"
+  ],
+  "kpis": [
+   "waitFront",
+   "waitSco"
+  ],
+  "talkingPoint": "Queue cameras time every shopper from joining the line to leaving the register, staffed lanes and self-checkout separately.",
+  "signals": [
+   "queue cameras",
+   "POS transaction times",
+   "self-checkout intervention log",
+   "labor schedule"
+  ],
+  "metrics": [
+   {
+    "id": "mannedWait",
+    "label": "Staffed register wait",
+    "unit": "min",
+    "better": "low",
+    "warn": 4,
+    "alert": 7,
+    "role": "headline",
+    "curve": {
+     "base": 2.1,
+     "bumps": [
+      [
+       12.5,
+       1.6,
+       1.3
+      ],
+      [
+       17.5,
+       3.2,
+       1.8
+      ]
+     ],
+     "noise": 0.12,
+     "min": 0,
+     "decimals": 1
+    },
+    "storyBias": {
+     "understaffed": 0.9,
+     "trafficHigh": 0.6
+    },
+    "scenario": {
+     "hurricane": 1.8,
+     "festival": 1.5,
+     "fluSurge": 1.15,
+     "winterStorm": 0.8
+    },
+    "kpi": "waitFront"
+   },
+   {
+    "id": "scoWait",
+    "label": "Self-checkout wait",
+    "unit": "min",
+    "better": "low",
+    "warn": 3,
+    "alert": 5,
+    "role": "support",
+    "curve": {
+     "base": 1.2,
+     "bumps": [
+      [
+       12.5,
+       0.9,
+       1.3
+      ],
+      [
+       17.5,
+       1.9,
+       1.8
+      ]
+     ],
+     "noise": 0.12,
+     "min": 0,
+     "decimals": 1
+    },
+    "storyBias": {
+     "scoTrouble": 0.9,
+     "trafficHigh": 0.5
+    },
+    "scenario": {
+     "hurricane": 1.6,
+     "festival": 1.5
+    },
+    "kpi": "waitSco"
+   },
+   {
+    "id": "queueLen",
+    "label": "People in line",
+    "unit": "n",
+    "better": "low",
+    "warn": 5,
+    "alert": 8,
+    "role": "support",
+    "curve": {
+     "base": 2.2,
+     "bumps": [
+      [
+       12.5,
+       1.8,
+       1.3
+      ],
+      [
+       17.5,
+       3.4,
+       1.8
+      ]
+     ],
+     "noise": 0.15,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "understaffed": 0.8,
+     "trafficHigh": 0.6
+    },
+    "scenario": {
+     "hurricane": 1.8,
+     "festival": 1.5
+    }
+   },
+   {
+    "id": "scoAssist",
+    "label": "Self-checkout interventions",
+    "unit": "%",
+    "better": "low",
+    "warn": 14,
+    "alert": 22,
+    "curve": {
+     "base": 9,
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "scoTrouble": 1.0,
+     "lockedSlow": 0.2
+    }
+   },
+   {
+    "id": "abandon",
+    "label": "Left the line",
+    "unit": "%",
+    "better": "low",
+    "warn": 4,
+    "alert": 8,
+    "curve": {
+     "base": 2.2,
+     "bumps": [
+      [
+       17.5,
+       1.6,
+       1.8
+      ]
+     ],
+     "noise": 0.15,
+     "min": 0,
+     "decimals": 1
+    },
+    "storyBias": {
+     "understaffed": 0.8
+    },
+    "scenario": {
+     "hurricane": 1.5,
+     "festival": 1.3
+    }
+   }
+  ],
+  "narrativeTemplate": "Staffed registers are running a {{mannedWait}} wait with {{queueLen}} in line; self-checkout is at {{scoWait}} with {{scoAssist}} of transactions needing a colleague. {{abandon}} of shoppers who joined the line left it.",
+  "actions": [
+   {
+    "id": "openLane",
+    "label": "Open a second staffed register now",
+    "impact": "Staffed wait {{mannedWait}} \u2192 {{mannedWait*0.55}}",
+    "owner": "shiftSupervisor",
+    "via": "radio"
+   },
+   {
+    "id": "scoHost",
+    "label": "Put a host on self-checkout until 7pm",
+    "impact": "Interventions {{scoAssist}} \u2192 {{scoAssist*0.6}}",
+    "owner": "storeManager",
+    "via": "tasks"
+   },
+   {
+    "id": "reviewLabor",
+    "label": "Ask the district leader to review the evening labor plan",
+    "impact": "Schedule change for next week",
+    "owner": "districtLeader",
+    "via": "teams"
+   }
+  ]
+ },
+ {
+  "id": "aisles",
+  "name": "Aisles",
+  "short": "Aisles",
+  "hotkey": "3",
+  "priority": "Out-of-stocks, SKU-level signage, category engagement",
+  "panel": "shelf",
+  "anchor": "aisle.center",
+  "subAnchors": [
+   "aisle[*]"
+  ],
+  "stop": "aisles",
+  "kpis": [
+   "osa",
+   "signage",
+   "catConv",
+   "oosFacings"
+  ],
+  "talkingPoint": "Shelf cameras read every facing against the planogram: what is empty, what is in the wrong place, and whether each SKU carries the right tag. Overhead cameras count who approached, how long they stayed and whether the item went in the basket.",
+  "signals": [
+   "shelf cameras",
+   "planogram of record",
+   "perpetual inventory",
+   "price & promo file",
+   "overhead tracking"
+  ],
+  "metrics": [
+   {
+    "id": "osa",
+    "label": "On-shelf availability",
+    "unit": "%",
+    "better": "high",
+    "warn": 95,
+    "alert": 91,
+    "role": "headline",
+    "curve": {
+     "base": 96.6,
+     "slope": -0.12,
+     "noise": 0.008,
+     "min": 70,
+     "max": 100,
+     "decimals": 1
+    },
+    "storyBias": {
+     "oos": -1.0,
+     "understaffed": -0.4
+    },
+    "scenario": {
+     "hurricane": 0.955,
+     "winterStorm": 0.97,
+     "fluSurge": 0.975,
+     "festival": 0.985,
+     "heat": 0.985
+    },
+    "kpi": "osa"
+   },
+   {
+    "id": "oosFacings",
+    "label": "Empty facings",
+    "unit": "n",
+    "better": "low",
+    "warn": 30,
+    "alert": 55,
+    "role": "support",
+    "curve": {
+     "base": 20,
+     "slope": 1.1,
+     "noise": 0.12,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "oos": 1.0,
+     "understaffed": 0.4
+    },
+    "scenario": {
+     "hurricane": 1.9,
+     "winterStorm": 1.4,
+     "fluSurge": 1.5,
+     "heat": 1.2
+    },
+    "kpi": "oosFacings"
+   },
+   {
+    "id": "tagCompliance",
+    "label": "Tag & sign compliance",
+    "unit": "%",
+    "better": "high",
+    "warn": 96,
+    "alert": 92,
+    "role": "support",
+    "curve": {
+     "base": 97.4,
+     "noise": 0.006,
+     "max": 100,
+     "decimals": 1
+    },
+    "storyBias": {
+     "tagGaps": -1.0,
+     "resetLag": -0.5
+    },
+    "kpi": "signage"
+   },
+   {
+    "id": "approaches",
+    "label": "Shelf approaches",
+    "unit": "/hr",
+    "better": "high",
+    "curve": {
+     "base": 118,
+     "bumps": [
+      [
+       12.5,
+       34,
+       1.6
+      ],
+      [
+       17.5,
+       58,
+       2
+      ]
+     ],
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "trafficHigh": 0.8
+    },
+    "scenario": {
+     "fluSurge": 1.25,
+     "hurricane": 1.4,
+     "festival": 1.2,
+     "winterStorm": 0.7
+    }
+   },
+   {
+    "id": "dwell",
+    "label": "Dwell at shelf",
+    "unit": "s",
+    "better": "low",
+    "curve": {
+     "base": 34,
+     "noise": 0.08,
+     "min": 5,
+     "decimals": 0
+    },
+    "storyBias": {
+     "oos": 0.3,
+     "tagGaps": 0.3
+    }
+   },
+   {
+    "id": "conversion",
+    "label": "Approach to basket",
+    "unit": "%",
+    "better": "high",
+    "warn": 38,
+    "alert": 31,
+    "curve": {
+     "base": 43,
+     "noise": 0.05,
+     "decimals": 1
+    },
+    "storyBias": {
+     "oos": -0.8,
+     "tagGaps": -0.3
+    },
+    "scenario": {
+     "fluSurge": 1.05,
+     "hurricane": 1.06
+    },
+    "kpi": "catConv"
+   }
+  ],
+  "narrativeTemplate": "On-shelf availability is {{osa}} with {{oosFacings}} facings empty, and {{tagCompliance}} of SKUs carry the right tag. Shoppers are making {{approaches}} shelf approaches, staying {{dwell}}, and {{conversion}} of approaches end with the item in the basket.",
+  "actions": [
+   {
+    "id": "fillGaps",
+    "label": "Work the top empty facings from backroom stock",
+    "impact": "Availability {{osa}} \u2192 {{osa+1.6}}",
+    "owner": "shiftSupervisor",
+    "via": "tasks"
+   },
+   {
+    "id": "fixPhantom",
+    "label": "Correct on-hand counts where the shelf is empty but the system shows stock",
+    "impact": "Replenishment orders release tonight",
+    "owner": "storeManager",
+    "via": "inventory"
+   },
+   {
+    "id": "retag",
+    "label": "Reprint and hang missing or wrong-price tags",
+    "impact": "Tag compliance {{tagCompliance}} \u2192 {{tagCompliance+1.8}}",
+    "owner": "frontColleague",
+    "via": "planogram"
+   },
+   {
+    "id": "tellCategory",
+    "label": "Send the category manager the SKUs out in more than one store",
+    "impact": "Allocation review today",
+    "owner": "categoryManager",
+    "via": "teams"
+   }
+  ]
+ },
+ {
+  "id": "endcaps",
+  "name": "End caps",
+  "short": "End caps",
+  "hotkey": "4",
+  "priority": "End caps: out-of-stocks, signage, engagement",
+  "panel": "shelf",
+  "anchor": "endcap.center",
+  "subAnchors": [
+   "endcap[*]"
+  ],
+  "stop": "aisles",
+  "kpis": [
+   "endcapOsa"
+  ],
+  "talkingPoint": "End caps are the most valuable space in the store. The twin tracks each one: is it full, is the promo sign right, how many shoppers stopped, and did it sell.",
+  "signals": [
+   "end-cap cameras",
+   "promo calendar",
+   "planogram of record",
+   "POS item sales"
+  ],
+  "metrics": [
+   {
+    "id": "endOsa",
+    "label": "End-cap availability",
+    "unit": "%",
+    "better": "high",
+    "warn": 96,
+    "alert": 90,
+    "role": "headline",
+    "curve": {
+     "base": 97.2,
+     "slope": -0.15,
+     "noise": 0.01,
+     "min": 60,
+     "max": 100,
+     "decimals": 1
+    },
+    "storyBias": {
+     "oos": -0.9
+    },
+    "scenario": {
+     "hurricane": 0.94,
+     "fluSurge": 0.965,
+     "festival": 0.97,
+     "heat": 0.97
+    },
+    "kpi": "endcapOsa"
+   },
+   {
+    "id": "promoSign",
+    "label": "Promo sign compliance",
+    "unit": "%",
+    "better": "high",
+    "warn": 95,
+    "alert": 88,
+    "role": "support",
+    "curve": {
+     "base": 96.5,
+     "noise": 0.012,
+     "max": 100,
+     "decimals": 1
+    },
+    "storyBias": {
+     "tagGaps": -1.0,
+     "resetLag": -0.6
+    }
+   },
+   {
+    "id": "endConversion",
+    "label": "Approach to basket",
+    "unit": "%",
+    "better": "high",
+    "warn": 30,
+    "alert": 24,
+    "role": "support",
+    "curve": {
+     "base": 34,
+     "noise": 0.06,
+     "decimals": 1
+    },
+    "storyBias": {
+     "oos": -0.7
+    },
+    "scenario": {
+     "fluSurge": 1.08
+    }
+   },
+   {
+    "id": "endApproaches",
+    "label": "End-cap approaches",
+    "unit": "/hr",
+    "better": "high",
+    "curve": {
+     "base": 64,
+     "bumps": [
+      [
+       12.5,
+       18,
+       1.6
+      ],
+      [
+       17.5,
+       30,
+       2
+      ]
+     ],
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "trafficHigh": 0.8
+    },
+    "scenario": {
+     "fluSurge": 1.2,
+     "festival": 1.3,
+     "hurricane": 1.3
+    }
+   },
+   {
+    "id": "endDwell",
+    "label": "Dwell at end cap",
+    "unit": "s",
+    "better": "low",
+    "curve": {
+     "base": 21,
+     "noise": 0.08,
+     "min": 4,
+     "decimals": 0
+    }
+   },
+   {
+    "id": "stale",
+    "label": "Past flip date",
+    "unit": "n",
+    "better": "low",
+    "warn": 1,
+    "alert": 3,
+    "curve": {
+     "base": 0.4,
+     "noise": 0.5,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "resetLag": 1.0
+    }
+   }
+  ],
+  "narrativeTemplate": "End caps are {{endOsa}} available and {{promoSign}} of promo signs match the calendar. They are drawing {{endApproaches}} approaches with {{endDwell}} of dwell, converting {{endConversion}}; {{stale}} are past their flip date.",
+  "actions": [
+   {
+    "id": "fillEnd",
+    "label": "Refill the end caps showing gaps before 5pm",
+    "impact": "End-cap availability {{endOsa}} \u2192 {{endOsa+2.2}}",
+    "owner": "shiftSupervisor",
+    "via": "tasks"
+   },
+   {
+    "id": "flipEnd",
+    "label": "Flip end caps past their date to this week's promo",
+    "impact": "Promo sign compliance {{promoSign}} \u2192 {{promoSign+3}}",
+    "owner": "frontColleague",
+    "via": "planogram"
+   },
+   {
+    "id": "askMerch",
+    "label": "Ask merchandising whether the weakest end cap should change category",
+    "impact": "Decision before the next promo week",
+    "owner": "categoryManager",
+    "via": "teams"
+   }
+  ]
+ },
+ {
+  "id": "seasonal",
+  "name": "Seasonal aisle",
+  "short": "Seasonal",
+  "hotkey": "5",
+  "priority": "Seasonal assortments and reset monitoring",
+  "panel": "shelf",
+  "anchor": "seasonal.center",
+  "subAnchors": [
+   "seasonal.bay[*]"
+  ],
+  "stop": "seasonal",
+  "excludeIf": [
+   "inTarget"
+  ],
+  "kpis": [
+   "reset"
+  ],
+  "talkingPoint": "A reset is only done when the shelf matches the new plan. The twin compares each bay to the set of record the day the reset is due and every day after.",
+  "signals": [
+   "shelf cameras",
+   "reset calendar",
+   "planogram of record",
+   "POS item sales"
+  ],
+  "metrics": [
+   {
+    "id": "resetDone",
+    "label": "Seasonal set completion",
+    "unit": "%",
+    "better": "high",
+    "warn": 92,
+    "alert": 80,
+    "role": "headline",
+    "curve": {
+     "base": 96,
+     "noise": 0.02,
+     "min": 30,
+     "max": 100,
+     "decimals": 0
+    },
+    "storyBias": {
+     "resetLag": -1.0,
+     "understaffed": -0.4
+    },
+    "scenario": {
+     "winterStorm": 0.93,
+     "hurricane": 0.9
+    },
+    "kpi": "reset"
+   },
+   {
+    "id": "seasOsa",
+    "label": "Seasonal availability",
+    "unit": "%",
+    "better": "high",
+    "warn": 94,
+    "alert": 88,
+    "role": "support",
+    "curve": {
+     "base": 95.5,
+     "slope": -0.2,
+     "noise": 0.012,
+     "min": 60,
+     "max": 100,
+     "decimals": 1
+    },
+    "storyBias": {
+     "oos": -0.8
+    },
+    "scenario": {
+     "fluSurge": 0.97,
+     "festival": 0.95,
+     "heat": 0.95
+    }
+   },
+   {
+    "id": "seasSign",
+    "label": "Seasonal sign compliance",
+    "unit": "%",
+    "better": "high",
+    "warn": 95,
+    "alert": 88,
+    "role": "support",
+    "curve": {
+     "base": 96.2,
+     "noise": 0.012,
+     "max": 100,
+     "decimals": 1
+    },
+    "storyBias": {
+     "tagGaps": -0.9,
+     "resetLag": -0.6
+    }
+   },
+   {
+    "id": "seasApproaches",
+    "label": "Approaches",
+    "unit": "/hr",
+    "better": "high",
+    "curve": {
+     "base": 46,
+     "bumps": [
+      [
+       12.5,
+       12,
+       1.6
+      ],
+      [
+       17.5,
+       24,
+       2
+      ]
+     ],
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "trafficHigh": 0.7
+    },
+    "scenario": {
+     "festival": 1.5,
+     "heat": 1.3,
+     "hurricane": 1.2
+    }
+   },
+   {
+    "id": "seasDwell",
+    "label": "Dwell",
+    "unit": "s",
+    "better": "low",
+    "curve": {
+     "base": 41,
+     "noise": 0.08,
+     "min": 5,
+     "decimals": 0
+    }
+   },
+   {
+    "id": "seasConversion",
+    "label": "Approach to basket",
+    "unit": "%",
+    "better": "high",
+    "warn": 28,
+    "alert": 22,
+    "curve": {
+     "base": 31,
+     "noise": 0.06,
+     "decimals": 1
+    },
+    "storyBias": {
+     "oos": -0.6,
+     "resetLag": -0.4
+    }
+   },
+   {
+    "id": "sellThrough",
+    "label": "Sell-through vs. plan",
+    "unit": "%",
+    "better": "high",
+    "curve": {
+     "base": 98,
+     "noise": 0.04,
+     "decimals": 0
+    },
+    "scenario": {
+     "festival": 1.18,
+     "heat": 1.15,
+     "winterStorm": 0.85
+    }
+   }
+  ],
+  "narrativeTemplate": "The seasonal set is {{resetDone}} complete, {{seasOsa}} available, with {{seasSign}} of signs correct. It is drawing {{seasApproaches}} approaches at {{seasDwell}} of dwell and converting {{seasConversion}}; sell-through is {{sellThrough}} of plan.",
+  "actions": [
+   {
+    "id": "finishReset",
+    "label": "Finish the bays still on the previous set tonight",
+    "impact": "Set completion {{resetDone}} \u2192 {{resetDone+6}}",
+    "owner": "storeManager",
+    "via": "tasks"
+   },
+   {
+    "id": "fieldHelp",
+    "label": "Request a field merchandiser for tomorrow morning",
+    "impact": "Reset closed within 24 hr",
+    "owner": "fieldMerch",
+    "via": "teams"
+   },
+   {
+    "id": "confirmReset",
+    "label": "Send the camera proof of the finished set to merchandising",
+    "impact": "Reset marked verified",
+    "owner": "categoryManager",
+    "via": "planogram"
+   }
+  ]
+ },
+ {
+  "id": "locked",
+  "name": "Locked cases",
+  "short": "Locked",
+  "hotkey": "6",
+  "priority": "Locked product interactions",
+  "panel": "locked",
+  "anchor": "locked.center",
+  "subAnchors": [
+   "locked.case[*]"
+  ],
+  "stop": "locked",
+  "kpis": [
+   "lockedResp",
+   "lockedConv"
+  ],
+  "talkingPoint": "Every locked case is a sale that depends on a colleague. The twin measures the whole interaction: who approached, how long they waited, how fast someone came, and whether the product reached the basket.",
+  "signals": [
+   "case cameras",
+   "call-button log",
+   "colleague badge location",
+   "POS item sales"
+  ],
+  "metrics": [
+   {
+    "id": "response",
+    "label": "Colleague response time",
+    "unit": "s",
+    "better": "low",
+    "warn": 90,
+    "alert": 150,
+    "role": "headline",
+    "curve": {
+     "base": 62,
+     "bumps": [
+      [
+       12.5,
+       22,
+       1.4
+      ],
+      [
+       17.5,
+       48,
+       2
+      ]
+     ],
+     "noise": 0.12,
+     "min": 10,
+     "decimals": 0
+    },
+    "storyBias": {
+     "lockedSlow": 1.0,
+     "understaffed": 0.7
+    },
+    "scenario": {
+     "hurricane": 1.5,
+     "festival": 1.35,
+     "fluSurge": 1.15
+    },
+    "kpi": "lockedResp"
+   },
+   {
+    "id": "basketRate",
+    "label": "Placed in basket",
+    "unit": "%",
+    "better": "high",
+    "warn": 55,
+    "alert": 42,
+    "role": "support",
+    "curve": {
+     "base": 61,
+     "bumps": [
+      [
+       17.5,
+       -7,
+       2
+      ]
+     ],
+     "noise": 0.05,
+     "min": 10,
+     "max": 100,
+     "decimals": 0
+    },
+    "storyBias": {
+     "lockedSlow": -0.9,
+     "understaffed": -0.6
+    },
+    "scenario": {
+     "hurricane": 0.9,
+     "festival": 0.92
+    },
+    "kpi": "lockedConv"
+   },
+   {
+    "id": "lockedApproaches",
+    "label": "Approaches",
+    "unit": "/hr",
+    "better": "high",
+    "role": "support",
+    "curve": {
+     "base": 26,
+     "bumps": [
+      [
+       12.5,
+       8,
+       1.6
+      ],
+      [
+       17.5,
+       15,
+       2
+      ]
+     ],
+     "noise": 0.12,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "trafficHigh": 0.8
+    },
+    "scenario": {
+     "fluSurge": 1.3,
+     "festival": 1.25,
+     "hurricane": 1.3
+    }
+   },
+   {
+    "id": "lockedDwell",
+    "label": "Dwell at case",
+    "unit": "s",
+    "better": "low",
+    "warn": 75,
+    "alert": 110,
+    "curve": {
+     "base": 48,
+     "bumps": [
+      [
+       17.5,
+       14,
+       2
+      ]
+     ],
+     "noise": 0.1,
+     "min": 8,
+     "decimals": 0
+    },
+    "storyBias": {
+     "lockedSlow": 0.7,
+     "understaffed": 0.5
+    }
+   },
+   {
+    "id": "unlockRate",
+    "label": "Approaches served",
+    "unit": "%",
+    "better": "high",
+    "warn": 70,
+    "alert": 55,
+    "curve": {
+     "base": 78,
+     "bumps": [
+      [
+       17.5,
+       -9,
+       2
+      ]
+     ],
+     "noise": 0.05,
+     "min": 20,
+     "max": 100,
+     "decimals": 0
+    },
+    "storyBias": {
+     "lockedSlow": -0.9,
+     "understaffed": -0.7
+    }
+   },
+   {
+    "id": "lostSales",
+    "label": "Sales walked away today",
+    "unit": "$",
+    "better": "low",
+    "warn": 180,
+    "alert": 320,
+    "curve": {
+     "base": 60,
+     "slope": 14,
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "lockedSlow": 0.9,
+     "understaffed": 0.6
+    },
+    "scenario": {
+     "festival": 1.3,
+     "hurricane": 1.2
+    }
+   }
+  ],
+  "narrativeTemplate": "Shoppers are approaching locked cases {{lockedApproaches}} and waiting {{response}} for a colleague. {{unlockRate}} of approaches get served and {{basketRate}} end with the product in the basket; an estimated {{lostSales}} has walked away today.",
+  "actions": [
+   {
+    "id": "assignFloater",
+    "label": "Assign a floater to the locked cases for the evening peak",
+    "impact": "Response {{response}} \u2192 {{response*0.5}}",
+    "owner": "shiftSupervisor",
+    "via": "radio"
+   },
+   {
+    "id": "pageNow",
+    "label": "Page the nearest colleague to the case with a shopper waiting",
+    "impact": "Shopper served in under a minute",
+    "owner": "frontColleague",
+    "via": "radio"
+   },
+   {
+    "id": "tellAP",
+    "label": "Send asset protection the cases with the most walk-aways",
+    "impact": "Case-by-case review of what stays locked",
+    "owner": "assetProtection",
+    "via": "teams"
+   }
+  ]
+ },
+ {
+  "id": "pharmacy",
+  "name": "Pharmacy",
+  "short": "Pharmacy",
+  "hotkey": "7",
+  "priority": "Wait times: pharmacy and drive-thru",
+  "panel": "queue",
+  "anchor": "rx.center",
+  "subAnchors": [
+   "rx.window[*]"
+  ],
+  "stop": "pharmacy",
+  "kpis": [
+   "waitRx",
+   "waitDrive"
+  ],
+  "talkingPoint": "The pharmacy line, the consult window and the drive-thru lane are timed separately, next to the script queue that explains them.",
+  "signals": [
+   "queue cameras",
+   "drive-thru lane sensor",
+   "pharmacy workflow queue",
+   "promise times",
+   "vaccine schedule"
+  ],
+  "metrics": [
+   {
+    "id": "pickupWait",
+    "label": "Pick-up wait",
+    "unit": "min",
+    "better": "low",
+    "warn": 8,
+    "alert": 14,
+    "role": "headline",
+    "curve": {
+     "base": 5.2,
+     "bumps": [
+      [
+       12.5,
+       2.2,
+       1.4
+      ],
+      [
+       17.5,
+       5.5,
+       2
+      ]
+     ],
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 1
+    },
+    "storyBias": {
+     "rxBacklog": 1.0,
+     "understaffed": 0.5
+    },
+    "scenario": {
+     "fluSurge": 1.45,
+     "winterStorm": 1.1,
+     "hurricane": 1.5
+    },
+    "kpi": "waitRx"
+   },
+   {
+    "id": "driveWait",
+    "label": "Drive-thru wait",
+    "unit": "min",
+    "better": "low",
+    "warn": 6,
+    "alert": 11,
+    "role": "support",
+    "curve": {
+     "base": 4.1,
+     "bumps": [
+      [
+       12.5,
+       1.5,
+       1.4
+      ],
+      [
+       17.5,
+       4.2,
+       2
+      ]
+     ],
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 1
+    },
+    "storyBias": {
+     "rxBacklog": 0.9
+    },
+    "scenario": {
+     "fluSurge": 1.4,
+     "winterStorm": 1.3,
+     "hurricane": 1.4
+    },
+    "requires": "driveThru",
+    "kpi": "waitDrive"
+   },
+   {
+    "id": "dropoffWait",
+    "label": "Drop-off wait",
+    "unit": "min",
+    "better": "low",
+    "warn": 5,
+    "alert": 9,
+    "role": "support",
+    "curve": {
+     "base": 2.8,
+     "bumps": [
+      [
+       17.5,
+       2.4,
+       2
+      ]
+     ],
+     "noise": 0.12,
+     "min": 0,
+     "decimals": 1
+    },
+    "storyBias": {
+     "rxBacklog": 0.8
+    },
+    "scenario": {
+     "fluSurge": 1.3
+    }
+   },
+   {
+    "id": "readyOnTime",
+    "label": "Ready when promised",
+    "unit": "%",
+    "better": "high",
+    "warn": 92,
+    "alert": 85,
+    "curve": {
+     "base": 95,
+     "noise": 0.012,
+     "min": 50,
+     "max": 100,
+     "decimals": 0
+    },
+    "storyBias": {
+     "rxBacklog": -1.0
+    },
+    "scenario": {
+     "fluSurge": 0.95,
+     "hurricane": 0.94
+    }
+   },
+   {
+    "id": "rxQueue",
+    "label": "Scripts in queue",
+    "unit": "n",
+    "better": "low",
+    "warn": 60,
+    "alert": 85,
+    "curve": {
+     "base": 38,
+     "bumps": [
+      [
+       11,
+       14,
+       2
+      ],
+      [
+       17,
+       22,
+       2.2
+      ]
+     ],
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "rxBacklog": 0.8
+    },
+    "scenario": {
+     "fluSurge": 1.5,
+     "hurricane": 1.4
+    }
+   },
+   {
+    "id": "vaxWaiting",
+    "label": "Vaccine walk-ins waiting",
+    "unit": "n",
+    "better": "low",
+    "warn": 4,
+    "alert": 7,
+    "curve": {
+     "base": 1.2,
+     "bumps": [
+      [
+       17.5,
+       1.6,
+       2
+      ]
+     ],
+     "noise": 0.3,
+     "min": 0,
+     "decimals": 0
+    },
+    "scenario": {
+     "fluSurge": 2.4
+    }
+   }
+  ],
+  "narrativeTemplate": "Pick-up is a {{pickupWait}} wait and drop-off {{dropoffWait}}, with {{rxQueue}} scripts in the queue and {{readyOnTime}} ready when promised. {{vaxWaiting}} vaccine walk-ins are waiting.",
+  "actions": [
+   {
+    "id": "secondWindow",
+    "label": "Open the second pick-up window through 7pm",
+    "impact": "Pick-up wait {{pickupWait}} \u2192 {{pickupWait*0.6}}",
+    "owner": "pharmacyManager",
+    "via": "rx"
+   },
+   {
+    "id": "techToDrive",
+    "label": "Dedicate a technician to the drive-thru lane",
+    "impact": "Drive-thru wait down by a third",
+    "owner": "pharmacyManager",
+    "via": "rx"
+   },
+   {
+    "id": "askFloat",
+    "label": "Request a float pharmacist from the district for tomorrow",
+    "impact": "Queue cleared before open",
+    "owner": "districtLeader",
+    "via": "teams"
+   }
+  ]
+ },
+ {
+  "id": "services",
+  "name": "Photo & MinuteClinic",
+  "short": "Services",
+  "hotkey": "8",
+  "priority": "Wait times: photo and clinic",
+  "panel": "queue",
+  "anchor": "services.center",
+  "subAnchors": [
+   "photo.kiosk[*]"
+  ],
+  "stop": "services",
+  "requiresAny": [
+   "photoLab",
+   "minuteClinic"
+  ],
+  "kpis": [
+   "waitPhoto"
+  ],
+  "talkingPoint": "Photo and clinic are the two services where shoppers choose to wait. The twin shows whether that wait is in line with the promise.",
+  "signals": [
+   "queue cameras",
+   "photo order system",
+   "kiosk heartbeat",
+   "clinic schedule"
+  ],
+  "metrics": [
+   {
+    "id": "photoWait",
+    "label": "Photo counter wait",
+    "unit": "min",
+    "better": "low",
+    "warn": 5,
+    "alert": 9,
+    "role": "headline",
+    "curve": {
+     "base": 2.6,
+     "bumps": [
+      [
+       13,
+       1.4,
+       1.5
+      ],
+      [
+       17.5,
+       2.2,
+       2
+      ]
+     ],
+     "noise": 0.12,
+     "min": 0,
+     "decimals": 1
+    },
+    "storyBias": {
+     "understaffed": 0.8
+    },
+    "scenario": {
+     "festival": 1.4
+    },
+    "requires": "photoLab",
+    "kpi": "waitPhoto"
+   },
+   {
+    "id": "photoReady",
+    "label": "Photo orders ready on time",
+    "unit": "%",
+    "better": "high",
+    "warn": 93,
+    "alert": 85,
+    "role": "support",
+    "curve": {
+     "base": 95.5,
+     "noise": 0.015,
+     "min": 50,
+     "max": 100,
+     "decimals": 0
+    },
+    "storyBias": {
+     "understaffed": -0.7
+    },
+    "requires": "photoLab"
+   },
+   {
+    "id": "kioskUp",
+    "label": "Photo kiosks online",
+    "unit": "%",
+    "better": "high",
+    "warn": 95,
+    "alert": 80,
+    "curve": {
+     "base": 98,
+     "noise": 0.02,
+     "min": 0,
+     "max": 100,
+     "decimals": 0
+    },
+    "requires": "photoLab"
+   },
+   {
+    "id": "clinicWait",
+    "label": "MinuteClinic wait",
+    "unit": "min",
+    "better": "low",
+    "warn": 20,
+    "alert": 35,
+    "role": "support",
+    "curve": {
+     "base": 14,
+     "bumps": [
+      [
+       10,
+       5,
+       1.5
+      ],
+      [
+       17.5,
+       9,
+       2
+      ]
+     ],
+     "noise": 0.1,
+     "min": 0,
+     "decimals": 0
+    },
+    "scenario": {
+     "fluSurge": 1.7
+    },
+    "requires": "minuteClinic"
+   },
+   {
+    "id": "clinicSlots",
+    "label": "Clinic slots left today",
+    "unit": "n",
+    "better": "high",
+    "curve": {
+     "base": 9,
+     "slope": -0.6,
+     "noise": 0.15,
+     "min": 0,
+     "decimals": 0
+    },
+    "scenario": {
+     "fluSurge": 0.4
+    },
+    "requires": "minuteClinic"
+   }
+  ],
+  "narrativeTemplate": "Photo counter wait is {{photoWait}} with {{photoReady}} of orders ready on time and {{kioskUp}} of kiosks online.",
+  "actions": [
+   {
+    "id": "coverPhoto",
+    "label": "Cover the photo counter from the front end until the rush clears",
+    "impact": "Photo wait {{photoWait}} \u2192 {{photoWait*0.5}}",
+    "owner": "shiftSupervisor",
+    "via": "radio"
+   },
+   {
+    "id": "kioskTicket",
+    "label": "Open a ticket for the offline kiosk",
+    "impact": "Technician visit within 48 hr",
+    "owner": "facilities",
+    "via": "facilities"
+   }
+  ]
+ },
+ {
+  "id": "floor",
+  "name": "Store conditions",
+  "short": "Conditions",
+  "hotkey": "9",
+  "priority": "Store cleanliness alerts",
+  "panel": "conditions",
+  "anchor": "floor.center",
+  "subAnchors": [
+   "spot[*]"
+  ],
+  "stop": "overview",
+  "kpis": [
+   "clean"
+  ],
+  "talkingPoint": "The same cameras that read shelves can see the floor. Spills, trash and disorganized sections raise an alert with the frame attached, and the twin times how long each takes to clear.",
+  "signals": [
+   "ceiling cameras",
+   "condition detector",
+   "task log",
+   "cleaning schedule"
+  ],
+  "metrics": [
+   {
+    "id": "cleanScore",
+    "label": "Store condition score",
+    "unit": "pts",
+    "better": "high",
+    "warn": 88,
+    "alert": 78,
+    "role": "headline",
+    "curve": {
+     "base": 93,
+     "slope": -0.35,
+     "noise": 0.02,
+     "min": 40,
+     "max": 100,
+     "decimals": 0
+    },
+    "storyBias": {
+     "messy": -1.0,
+     "understaffed": -0.5,
+     "trafficHigh": -0.3
+    },
+    "scenario": {
+     "hurricane": 0.93,
+     "festival": 0.93,
+     "winterStorm": 0.95
+    },
+    "kpi": "clean"
+   },
+   {
+    "id": "openAlerts",
+    "label": "Open alerts",
+    "unit": "n",
+    "better": "low",
+    "warn": 3,
+    "alert": 6,
+    "role": "support",
+    "curve": {
+     "base": 1.4,
+     "slope": 0.18,
+     "noise": 0.3,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "messy": 1.0,
+     "understaffed": 0.5
+    },
+    "scenario": {
+     "winterStorm": 1.6,
+     "festival": 1.5,
+     "hurricane": 1.5
+    }
+   },
+   {
+    "id": "clearTime",
+    "label": "Median time to clear",
+    "unit": "min",
+    "better": "low",
+    "warn": 12,
+    "alert": 25,
+    "role": "support",
+    "curve": {
+     "base": 8,
+     "noise": 0.15,
+     "min": 1,
+     "decimals": 0
+    },
+    "storyBias": {
+     "understaffed": 0.9,
+     "messy": 0.5
+    }
+   },
+   {
+    "id": "spills",
+    "label": "Spills & wet floor",
+    "unit": "n",
+    "better": "low",
+    "warn": 1,
+    "alert": 2,
+    "curve": {
+     "base": 0.3,
+     "noise": 0.6,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "messy": 0.6
+    },
+    "scenario": {
+     "winterStorm": 2.5,
+     "hurricane": 2
+    }
+   },
+   {
+    "id": "trash",
+    "label": "Trash & debris",
+    "unit": "n",
+    "better": "low",
+    "warn": 2,
+    "alert": 4,
+    "curve": {
+     "base": 0.6,
+     "slope": 0.06,
+     "noise": 0.5,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "messy": 0.8
+    },
+    "scenario": {
+     "festival": 1.8
+    }
+   },
+   {
+    "id": "disorganized",
+    "label": "Disorganized sections",
+    "unit": "n",
+    "better": "low",
+    "warn": 3,
+    "alert": 6,
+    "curve": {
+     "base": 1.2,
+     "slope": 0.12,
+     "noise": 0.3,
+     "min": 0,
+     "decimals": 0
+    },
+    "storyBias": {
+     "messy": 0.9,
+     "understaffed": 0.5,
+     "resetLag": 0.4
+    }
+   }
+  ],
+  "narrativeTemplate": "The store scores {{cleanScore}} on condition with {{openAlerts}} alerts open: {{spills}} spills, {{trash}} trash and {{disorganized}} disorganized sections. Alerts are taking {{clearTime}} to clear.",
+  "actions": [
+   {
+    "id": "clearSpill",
+    "label": "Send the nearest colleague to the open spill with a wet-floor sign",
+    "impact": "Alert cleared in under 5 min",
+    "owner": "frontColleague",
+    "via": "radio"
+   },
+   {
+    "id": "recover",
+    "label": "Schedule a 20-minute recovery walk before the evening peak",
+    "impact": "Condition score {{cleanScore}} \u2192 {{cleanScore+5}}",
+    "owner": "shiftSupervisor",
+    "via": "tasks"
+   },
+   {
+    "id": "facTicket",
+    "label": "Open a facilities ticket for the recurring leak",
+    "impact": "Repair visit scheduled",
+    "owner": "facilities",
+    "via": "facilities"
+   }
+  ]
+ }
+]
