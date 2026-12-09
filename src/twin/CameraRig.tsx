@@ -82,13 +82,6 @@ export function CameraRig({ layout, flyFrom }: { layout: StoreLayout; flyFrom?: 
         state.current.zoom = THREE.MathUtils.clamp(state.current.zoom * Math.exp(e.deltaY * 0.004), 0.3, 2.6);
         return;
       }
-      e.preventDefault();
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5) {
-        // A sideways two-finger swipe turns the store, following the fingers.
-        const sgn = st.mouseMode === 'fly' ? -1 : 1;
-        state.current.yaw += e.deltaX * 0.0025 * sgn;
-        return;
-      }
       if (st.zoneId) st.focusZone(null);
       st.nudgePath(e.deltaY * 0.00045);
     };
@@ -107,9 +100,9 @@ export function CameraRig({ layout, flyFrom }: { layout: StoreLayout; flyFrom?: 
       const dy = e.clientY - s.drag.y;
       s.drag.x = e.clientX;
       s.drag.y = e.clientY;
-      // Two conventions:
-      //  grab — natural: you move the scene, and it follows the cursor (default).
-      //  fly  — inverted: you move the camera, so the scene slides the other way (`?mouse=fly`).
+      // Two conventions, switchable with `?mouse=grab`:
+      //  fly  — you move the camera: drag right looks / moves right, so the scene slides left (default).
+      //  grab — you move the scene: it follows the cursor.
       const sgn = useApp.getState().mouseMode === 'fly' ? -1 : 1;
       if (s.drag.button === 1 || s.drag.button === 2 || s.drag.shift) {
         // Pan: middle-drag (or right-drag / shift-drag).

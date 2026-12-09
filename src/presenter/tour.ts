@@ -134,8 +134,8 @@ export const TOUR: TourStep[] = [
   {
     id: 'dashboard',
     title: 'The dashboard',
-    talkingPoint: 'Every question in one list, with its number, and one topic open at a time: category engagement with end caps and seasonal, the traffic heatmap, waits, signage, resets. Ask in plain words and it charts the answer; every number opens its own chart and names its owner.',
-    nextClick: 'Ask: "locked-case response time by area type". Then →.',
+    talkingPoint: 'Every question in one list, with its number. Each topic opens on a chart you can re-cut: change the measure, split by region, market, district or store type, switch to a trend, click a row to drill down. Ask in plain words and it sets the same controls; every chart can go to its owner.',
+    nextClick: 'Click a region to drill in, or ask: "locked-case response time by area type". Then →.',
     run: () => {
       seat('insights');
       S().clearFilters();

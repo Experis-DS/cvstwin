@@ -141,6 +141,101 @@ export function dowPattern(metric: KpiId, stores: StoreConfig[], scenarios: stri
   return [1, 2, 3, 4, 5, 6, 0].map((d) => ({ dow: d, label: DOW[d], value: sums[d].n ? sums[d].s / sums[d].n : NaN }));
 }
 
+/* ---------- explore: one measure, split, compared and trended ---------- */
+
+export const TREND_DAYS = 30;
+/** What the change column compares, per window. */
+export const DELTA_LABEL: Record<Window, string> = { today: 'vs. a week ago', '7d': 'vs. the 7 days before', '30d': 'from the first week to the last' };
+
+const meanOf = (a: number[]) => {
+  let sum = 0;
+  let n = 0;
+  for (const v of a)
+    if (!Number.isNaN(v)) {
+      sum += v;
+      n++;
+    }
+  return n ? sum / n : NaN;
+};
+
+/**
+ * Daily per-store series for several groups at once, oldest first. A large
+ * selection shares the cached day frames; a small one is computed directly.
+ * With `nodesById`, the last point is the live reading, so it matches the map.
+ */
+export function groupSeries(metric: KpiId, groups: StoreConfig[][], days: number, scenarios: string[], nodesById?: Map<string, StoreNode>): number[][] {
+  const total = groups.reduce((a, g) => a + g.length, 0);
+  const frames = total > 500;
+  const out: number[][] = groups.map(() => []);
+  for (let d = -(days - 1); d <= 0; d++) {
+    const f = frames && !(d === 0 && nodesById) ? dayFrame(d, scenarios)[metric] : null;
+    groups.forEach((list, gi) => {
+      let sum = 0;
+      let n = 0;
+      for (const s of list) {
+        const v = d === 0 && nodesById ? (nodesById.get(s.id)?.kpis[metric] ?? NaN) : f ? f[STORE_INDEX.get(s.id)!] : storeKpis(s, 17, scenarios, d)[metric];
+        if (Number.isNaN(v)) continue;
+        sum += v;
+        n++;
+      }
+      // Always per store, so groups of different sizes compare.
+      out[gi].push(n ? sum / n : NaN);
+    });
+  }
+  return out;
+}
+
+/** The headline value for a window and its change against the like-for-like period before. */
+export function windowRead(series: number[], window: Window): { value: number; delta: number } {
+  const n = series.length;
+  if (window === 'today') return { value: series[n - 1], delta: series[n - 1] - series[Math.max(0, n - 8)] };
+  if (window === '7d') {
+    const value = meanOf(series.slice(-7));
+    return { value, delta: value - meanOf(series.slice(-14, -7)) };
+  }
+  return { value: meanOf(series), delta: meanOf(series.slice(-7)) - meanOf(series.slice(0, 7)) };
+}
+
+export interface ExploreRow {
+  key: string;
+  label: string;
+  /** Per-store value over the window. */
+  value: number;
+  delta: number;
+  /** Last 30 days, oldest first. */
+  spark: number[];
+  /** Stores that report this measure. */
+  stores: number;
+  /** Of those, how many are past the threshold right now. */
+  over: number;
+  storeId?: string;
+  sub?: string;
+}
+
+/** One row per group of `dim`, each with its value, its change and its 30-day run. Unsorted. */
+export function exploreRows(metric: KpiId, stores: StoreConfig[], dim: Dimension, window: Window, scenarios: string[], nodesById: Map<string, StoreNode>): ExploreRow[] {
+  const meta = KPI_META[metric];
+  const m = new Map<string, StoreConfig[]>();
+  for (const s of stores) {
+    if (Number.isNaN(nodesById.get(s.id)?.kpis[metric] ?? NaN)) continue; // not offered here
+    const k = dim === 'store' ? s.id : dimValue(s, dim);
+    const list = m.get(k);
+    if (list) list.push(s);
+    else m.set(k, [s]);
+  }
+  const keys = [...m.keys()];
+  const series = groupSeries(metric, keys.map((k) => m.get(k)!), TREND_DAYS, scenarios, nodesById);
+  return keys.map((k, i) => {
+    const list = m.get(k)!;
+    const { value, delta } = windowRead(series[i], window);
+    const one = dim === 'store' ? list[0] : undefined;
+    return { key: k, label: one ? one.name : k, value, delta, spark: series[i], stores: list.length, over: list.filter((s) => severity(meta, nodesById.get(s.id)?.kpis[metric] ?? NaN) > 0).length, storeId: one?.id, sub: one ? `#${one.number} · ${one.district}` : undefined };
+  });
+}
+
+/** Day labels for the last `days` days, oldest first. */
+export const dayLabels = (days: number) => Array.from({ length: days }, (_, i) => dayLabel(i - (days - 1), days));
+
 /* ---------- query ---------- */
 
 export interface Row {

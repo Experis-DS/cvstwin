@@ -86,15 +86,18 @@ export function useDismiss(open: boolean, onClose: () => void) {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      // Escape closes the thing that is open and nothing else: the page's own Escape shortcut waits its turn.
+      e.stopPropagation();
+      onClose();
     };
     // Next tick, so the click that opened it doesn't close it.
     const id = setTimeout(() => document.addEventListener('mousedown', down), 0);
-    document.addEventListener('keydown', key);
+    document.addEventListener('keydown', key, true);
     return () => {
       clearTimeout(id);
       document.removeEventListener('mousedown', down);
-      document.removeEventListener('keydown', key);
+      document.removeEventListener('keydown', key, true);
     };
   }, [open, onClose]);
   return ref;

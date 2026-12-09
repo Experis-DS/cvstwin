@@ -128,39 +128,34 @@ export function placeFromCentre(x: number, z: number, zoom: number) {
 }
 
 /**
- * Wheel zoom about the cursor: the km point under the pointer stays under it. `p` is that
- * point in km, `w` where it sits in world units right now; the goal centre is solved so that
- * after the zoom the same point projects to the same pixel. Near national, the view eases home.
+ * Zoom about a point on screen: `w` is where the pointer's ray meets the floor, in world units.
+ * The place under the pointer stays under it. The sum is done on where the view is heading,
+ * not where it is mid-ease, so a run of wheel notches lands exactly where one big zoom would.
  */
-export function zoomAtCursor(p: { x: number; z: number }, w: { x: number; z: number }, zoom: number) {
+export function zoomAbout(w: { x: number; z: number }, factor: number) {
+  const home = homeView();
+  const from = nav.goal ?? nav.now;
+  const zoom = Math.max(home.zoom, Math.min(ZOOM_MAX, from.zoom * factor));
   nav.snap = null;
   nav.snapScreen = null;
-  const home = homeView();
-  if (zoom <= home.zoom * 1.12) {
+  if (factor < 1 && zoom <= home.zoom * 1.12) {
     // Zoomed all the way out: settle on the whole-country frame.
-    nav.goal = home;
-    nav.atHome = true;
-    setPlace({});
+    goNational();
     return;
   }
+  const px = from.x + (w.x - NATIONAL.x) / from.zoom;
+  const pz = from.z + (w.z - NATIONAL.z) / from.zoom;
+  const x = px - (w.x - NATIONAL.x) / zoom;
+  const z = pz - (w.z - NATIONAL.z) / zoom;
   nav.atHome = false;
-  const x = p.x + (NATIONAL.x - w.x) / zoom;
-  const z = p.z + (NATIONAL.z - w.z) / zoom;
   nav.goal = { zoom, x, z };
-  placeFromCentre(x, z, zoom);
+  placeFromCentre(x - railShiftKm(zoom), z, zoom);
 }
 
-/** Zoom buttons: step in or out about the centre of the view. */
+/** Zoom buttons: step in or out about the middle of the uncovered map. */
 export function zoomStep(factor: number) {
-  const home = homeView();
-  const zoom = Math.max(home.zoom, Math.min(ZOOM_MAX, nav.now.zoom * factor));
-  nav.snap = null;
-  if (zoom <= home.zoom * 1.12) return goNational();
-  nav.atHome = false;
-  // Keep what is in the middle of the uncovered map in the middle.
-  const cx = nav.now.x - railShiftKm(nav.now.zoom);
-  nav.goal = { zoom, x: cx + railShiftKm(zoom), z: nav.now.z };
-  placeFromCentre(cx, nav.now.z, zoom);
+  const px = (rail() / 2) * (3000 / Math.max(1, vh()));
+  zoomAbout({ x: NATIONAL.x - px, z: NATIONAL.z }, factor);
 }
 
 /** After a drag: leave the map where the hand left it, and update the crumbs. */

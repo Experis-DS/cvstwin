@@ -37,6 +37,19 @@ The role switcher (top right, or `V`) changes scope, lead measures and what you 
 
 Every number opens its chart (30 days, weekday pattern, peers) and names its owner. Every owner can be messaged, called, paged, tasked or visited; what was sent is in Activity.
 
+## The dashboard chart
+
+Each topic opens on one chart you can re-cut. The filter row above it decides which stores are in (region, area type, layout, services); the chart's own controls decide how to look at them.
+
+| Control | Choices |
+|---|---|
+| Measure | Any of the 16 measures; the topic's own come first |
+| Split by | Region, market, district, area type, layout, store |
+| View | Compare (ranked, with target, change and a 30-day run per row), Trend, Heatmap, Table |
+| Period | Today, 7 days, 30 days |
+
+Click a region, market or district row to drill into it; click an area type or layout row to filter the page to it; click a store row to open its twin. The headline always reads the selection against its target, the period before and the rest of the estate. When a split cannot separate a seat's stores (a district asked "by region"), the chart widens to the estate and marks the seat's own row. The Ask bar sets these same controls and filters from a typed question.
+
 ## Run it
 
 ```bash
@@ -52,19 +65,19 @@ The briefing text and the Ask bar use an Anthropic model through `api/narrate.ts
 
 ## Deep links
 
-`?role=` `&page=twin|dashboard|resets|experiments` `&store=` `&zone=` `&tab=live|detail|camera|actions|why` `&topic=<dashboard topic>` `&scenarios=winterStorm,fluSurge` `&overlays=weather,flu,events` `&hour=` `&lens=<kpi>` `&exp=` `&reset=` `&activity` `&tour` `&fast`
+`?role=` `&page=twin|dashboard|resets|experiments` `&store=` `&zone=` `&tab=live|detail|camera|actions|why` `&topic=<dashboard topic>` `&ask=<question>` `&scenarios=winterStorm,fluSurge` `&overlays=weather,flu,events` `&hour=` `&lens=<kpi>` `&exp=` `&reset=` `&activity` `&tour` `&fast`
 
 ## Moving around
 
 | | Map | Store |
 |---|---|---|
-| Drag | Moves the map with your hand | Turns the store with your hand |
-| Two fingers on a trackpad | Pans, following your fingers | Walks through; sideways turns |
-| Pinch, or a mouse wheel | Zooms about the pointer | Pinch moves closer or further |
-| Shift-drag or right-drag | | Slides the store with your hand |
+| Drag | Moves the map with your hand | Looks around: drag right to look right |
+| Scroll: mouse wheel or two fingers | Zooms about the pointer | Walks through the store |
+| Pinch | Zooms about the pointer | Moves closer or further |
+| Shift-drag or right-drag | | Slides the view |
 | Buttons | Zoom in, zoom out, Whole country | Reset view |
 
-Add `?mouse=fly` for the inverted, camera-style drag.
+In a store, `?mouse=grab` switches drag so the store follows the hand instead.
 
 ## Keys
 

@@ -1,8 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../state/store';
 import { STYLE, ACCENT, VIZ } from '../style/tokens';
-import { KPI_META, readKpi, formatKpi, aggregate, groupBy, severity, type KpiId, type StoreNode } from '../data/rollup';
-import { kpiTrend } from '../data/dataset';
+import { KPI_META, readKpi, formatKpi, aggregate, severity, type KpiId, type StoreNode } from '../data/rollup';
 import { lockedFunnel, trafficGrid, topGaps, signageByType, topSignIssues, categoryEngagement, HOURS, DOW_LABEL, CAUSE_TEXT, type GapCause } from '../data/domain';
 import { RESETS, resetRollup } from '../data/resets';
 import { EXPERIMENTS, experimentRead } from '../data/experiments';
@@ -89,14 +88,6 @@ export function WorstStores({ slice, kpi, limit = 4 }: { slice: Slice; kpi: KpiI
 export function LockedSection({ slice }: { slice: Slice }) {
   const conv = aggregate(slice.view, 'lockedConv');
   const funnel = useMemo(() => lockedFunnel(26, Math.min(98, conv + 17), conv, Math.min(98, conv + 17 + (100 - conv - 17) * 0.45)), [conv]);
-  const byArea = useMemo(
-    () =>
-      [...groupBy(slice.view, (n) => n.store.area).entries()].map(([k, list]) => {
-        const v = aggregate(list, 'lockedResp');
-        return { key: k, label: k, value: v, sub: `${fmtInt(list.length)} stores`, flagged: severity(KPI_META.lockedResp, v) > 0 };
-      }),
-    [slice.view],
-  );
   return (
     <Card id="locked" title="Locked cases" priority="Approaches, dwell, basket, colleague response" span={7}>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
@@ -111,14 +102,7 @@ export function LockedSection({ slice }: { slice: Slice }) {
           </div>
         </div>
         <div>
-          {slice.scope.kind !== 'store' && byArea.length > 1 && (
-            <>
-              {h3('Response time by area type')}
-              {sub('Seconds until a colleague arrives. The tick is the 75-second target.')}
-              <RankedRows rows={byArea.sort((a, b) => b.value - a.value)} format={(n) => `${n.toFixed(0)} s`} target={75} labelWidth={96} mode="bar" />
-            </>
-          )}
-          {h3('Longest waits right now', 14)}
+          {h3('Longest waits right now')}
           <WorstStores slice={slice} kpi="lockedResp" limit={slice.scope.kind === 'store' ? 1 : 4} />
         </div>
       </div>
@@ -180,27 +164,14 @@ export function StockSection({ slice }: { slice: Slice }) {
 const WAITS: KpiId[] = ['waitFront', 'waitSco', 'waitRx', 'waitDrive', 'waitPhoto'];
 
 export function WaitSection({ slice }: { slice: Slice }) {
-  const [pick, setPick] = useState<KpiId>('waitRx');
   const rows = useMemo(() => WAITS.map((k) => ({ k, r: readKpi(slice.view, k) })).filter((x) => !Number.isNaN(x.r.raw)), [slice.view]);
-  const sel = rows.find((x) => x.k === pick) ?? rows[0];
-  const trend = useMemo(() => (sel ? kpiTrend(sel.k, slice.view.map((n) => n.store), 30, slice.scenarios) : []), [sel, slice.view, slice.scenarios]);
-  if (!sel) return null;
+  if (!rows.length) return null;
   return (
     <Card id="waits" title="Wait times" priority="Staffed checkout, self-checkout, pharmacy, drive-thru, photo" span={5}>
       {sub('Mean wait now across the stores that offer each. The tick is the promise.')}
-      <MeterList
-        labelWidth={128}
-        rows={rows.map(({ k, r }) => ({ key: k, label: r.meta.short, sub: `${fmtInt(r.flagged)} of ${fmtInt(r.reporting)} stores over`, value: r.raw, text: r.value, target: r.meta.warn, max: r.meta.alert * 1.15, act: r.status === 'act', watch: r.status === 'watch', onClick: () => setPick(k) }))}
-      />
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '14px 0 4px' }}>
-        {h3(`${sel.r.meta.short}, last 30 days`)}
-        <LensNumber target={{ kpi: sel.k }} style={{ fontSize: 12.5, marginLeft: 'auto', color: STYLE.textMuted }}>
-          peers and owner
-        </LensNumber>
-      </div>
-      <LineChart labels={trend.map((p) => p.label)} series={[{ key: sel.r.meta.short, values: trend.map((p) => p.value) }]} format={(n) => `${n.toFixed(1)}`} target={{ value: sel.r.meta.warn, label: `promise ${sel.r.meta.warn} min` }} height={150} area />
-      {h3('Longest pharmacy lines right now', 12)}
-      <WorstStores slice={slice} kpi={sel.k === 'waitDrive' ? 'waitDrive' : sel.k === 'waitFront' ? 'waitFront' : 'waitRx'} limit={3} />
+      <MeterList labelWidth={128} rows={rows.map(({ k, r }) => ({ key: k, label: r.meta.short, sub: `${fmtInt(r.flagged)} of ${fmtInt(r.reporting)} stores over`, value: r.raw, text: r.value, target: r.meta.warn, max: r.meta.alert * 1.15, act: r.status === 'act', watch: r.status === 'watch' }))} />
+      {h3('Longest pharmacy lines right now', 14)}
+      <WorstStores slice={slice} kpi="waitRx" limit={3} />
     </Card>
   );
 }

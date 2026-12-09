@@ -81,6 +81,24 @@ export function scenariosFor(store: StoreConfig, ids: string[]) {
 /** Regional texture so roll-ups have something to say: labor market, store age, delivery cadence. */
 const REGION_BIAS: Record<StoreConfig['region'], number> = { Northeast: -0.8, Southeast: 0.5, Midwest: 0.3, 'South Central': 0.6, Mountain: -0.2, West: -0.5 };
 
+/**
+ * Local texture: each market and district pulls every KPI a little (who runs
+ * it, the labor market, store age), and that pull drifts over the month on a
+ * regional phase. Without it every roll-up by place reads the same. Curated
+ * stores are left alone, because their numbers come from the zone engine.
+ */
+const REGION_PHASE: Record<StoreConfig['region'], number> = { Northeast: 0, Southeast: 6, Midwest: 12, 'South Central': 18, Mountain: 24, West: 30 };
+const PLACE = new Map<string, Float32Array>();
+for (const s of ALL_STORES) {
+  if (s.drillable) continue;
+  const a = new Float32Array(KPI_IDS.length + 1);
+  const ms = hashString(s.market);
+  const ds = hashString(s.district);
+  a[0] = REGION_PHASE[s.region] + (ms % 7);
+  for (let k = 1; k <= KPI_IDS.length; k++) a[k] = 0.6 * (mix(ms, k, 7) * 2 - 1) + 0.4 * (mix(ds, k, 11) * 2 - 1);
+  PLACE.set(s.id, a);
+}
+
 export const TODAY_DOW = new Date().getDay();
 /** Weekday shape, Sunday first: Monday is the pharmacy's heaviest day; the front store is busiest Friday to Sunday. */
 const DOW_RX = [-0.45, 1, 0.55, 0.25, 0.15, 0.35, -0.3];
@@ -125,23 +143,29 @@ export function storeKpis(store: StoreConfig, hour: number, scenarios: string[],
   const D = (k: number) => n3(0x51ed, k, dayOffset) * 0.6 + n3(0x51ed, k, dayOffset - 1) * 0.4;
   const rxDow = DOW_RX[wd];
   const frontDow = DOW_FRONT[wd];
+  const pl = PLACE.get(store.id);
+  const wave = pl ? Math.sin((dayOffset + pl[0]) / 5.5) * 0.3 : 0;
+  /** Roughly [-1.3, 1.3]: this store's market and district pull on KPI k, today. */
+  const P = (k: number) => (pl ? pl[k] + wave : 0);
+  /** Regional pull for the KPIs that did not already carry one (positive is the better side). */
+  const rg = pl ? reg : 0;
 
-  const lockedResp = clamp(56 + urban * 22 + lockedSlow * 72 + staff * 40 + busy * 12 + peak * 18 + (f.open24 ? 8 : 0) - rural * 10 + hurricane * 30 + festival * 22 + flu * 8 - reg * 4 + frontDow * 5 + D(1) * 5 + N(1) * 10, 15, 300);
+  const lockedResp = clamp(56 + urban * 22 + lockedSlow * 72 + staff * 40 + busy * 12 + peak * 18 + (f.open24 ? 8 : 0) - rural * 10 + hurricane * 30 + festival * 22 + flu * 8 - reg * 4 + P(1) * 9 + frontDow * 5 + D(1) * 5 + N(1) * 10, 15, 300);
   const lockedConv = clamp(63.5 - (lockedResp - 60) * 0.16 - staff * 4 + rural * 3 + D(2) * 0.9 + N(2) * 3.5, 15, 90);
-  const osa = clamp(96.5 + reg * 0.4 - oos * 5.5 - staff * 1.8 - urban * 0.5 - t * 1.2 - hurricane * 4.5 - winter * 2.5 - flu * 2 - heat * 1.2 - festival * 1 + drift * 0.4 - frontDow * 0.25 + D(3) * 0.35 + N(3) * 1.1, 70, 100);
+  const osa = clamp(96.5 + reg * 0.4 - oos * 5.5 - staff * 1.8 - urban * 0.5 - t * 1.2 - hurricane * 4.5 - winter * 2.5 - flu * 2 - heat * 1.2 - festival * 1 + drift * 0.4 + P(3) * 0.7 - frontDow * 0.25 + D(3) * 0.35 + N(3) * 1.1, 70, 100);
   const oosFacings = Math.max(0, Math.round((100 - osa) * store.template.aisles * 0.85 + N(4) * 2));
-  const endcapOsa = clamp(97.1 - oos * 5 - staff * 1.5 - t * 1.5 - hurricane * 6 - flu * 3 - festival * 2.5 - heat * 2.5 - frontDow * 0.4 + D(5) * 0.45 + N(5) * 1.4, 60, 100);
-  const signage = clamp(97.3 + reg * 0.3 - tag * 6 - lag * 3 - staff * 1 + drift * 0.3 + D(6) * 0.3 + N(6) * 1.0, 70, 100);
-  const catConv = clamp(42.5 - oos * 6 - tag * 2 + (store.layout === 'Drive aisle' ? 1.2 : 0) - urban * 1.5 + rural * 1.5 + flu * 2 + hurricane * 2.5 + frontDow * 0.5 + D(7) * 0.7 + N(7) * 2.2, 15, 70);
-  const waitFront = f.inTarget ? NaN : clamp(2.0 + staff * 2.6 + busy * 1.6 + urban * 0.6 + peak * 1.6 + hurricane * 2.2 + festival * 1.6 + flu * 0.4 - winter * 0.5 + frontDow * 0.35 + D(8) * 0.18 + N(8) * 0.6, 0.3, 15);
-  const waitSco = store.template.selfCheckouts === 0 ? NaN : clamp(1.2 + sco * 2.2 + busy * 0.9 + peak * 0.9 + hurricane * 1.2 + festival * 1.1 + frontDow * 0.2 + D(9) * 0.1 + N(9) * 0.4, 0.2, 10);
-  const waitRx = clamp(5.0 + rx * 5.5 + staff * 1.6 + peak * 2.6 - (f.driveThru ? 0.6 : 0) + (f.inTarget ? 0.8 : 0) + flu * 2.6 + hurricane * 3 + winter * 0.6 + rxDow * 0.9 + D(10) * 0.35 + N(10) * 1.1, 1, 30);
-  const waitDrive = f.driveThru ? clamp(4.0 + rx * 4 + peak * 2 + flu * 1.8 + winter * 1.4 + hurricane * 2 + rxDow * 0.7 + D(11) * 0.3 + N(11) * 0.9, 0.5, 25) : NaN;
-  const waitPhoto = f.photoLab ? clamp(2.5 + staff * 2 + peak * 0.9 + festival * 1.2 + frontDow * 0.5 + D(12) * 0.2 + N(12) * 0.7, 0.3, 15) : NaN;
-  const traffic = clamp(100 + busy * 5 + hurricane * 30 - winter * 32 + flu * 11 + festival * 24 + heat * 6 + drift + D(13) * 1.6 + N(13) * 4, 40, 170);
-  const timeInStore = clamp(11.2 + (f.multiLevel ? 2.4 : 0) - (f.inTarget ? 3.5 : 0) + rx * 1.6 + lockedSlow * 1.2 + staff * 0.8 + flu * 1 + frontDow * 0.45 + D(14) * 0.2 + N(14) * 0.9, 3, 30);
-  const reset = clamp(95.5 - lag * 20 - staff * 5 - winter * 6 - hurricane * 8 + t * 2 + reg * 0.6 + D(15) * 0.5 + N(15) * 2.5, 30, 100);
-  const clean = clamp(92.5 - messy * 14 - staff * 5 - busy * 2.5 - (f.open24 ? 2.5 : 0) - urban * 1.5 - t * 3 - winter * 4 - festival * 5 - hurricane * 5 - frontDow * 0.6 + D(16) * 0.5 + N(16) * 2.2, 40, 100);
+  const endcapOsa = clamp(97.1 - oos * 5 - staff * 1.5 - t * 1.5 - hurricane * 6 - flu * 3 - festival * 2.5 - heat * 2.5 + rg * 0.4 + P(5) * 0.8 - frontDow * 0.4 + D(5) * 0.45 + N(5) * 1.4, 60, 100);
+  const signage = clamp(97.3 + reg * 0.3 - tag * 6 - lag * 3 - staff * 1 + drift * 0.3 + P(6) * 0.7 + D(6) * 0.3 + N(6) * 1.0, 70, 100);
+  const catConv = clamp(42.5 - oos * 6 - tag * 2 + (store.layout === 'Drive aisle' ? 1.2 : 0) - urban * 1.5 + rural * 1.5 + flu * 2 + hurricane * 2.5 + rg * 0.8 + P(7) * 1.6 + frontDow * 0.5 + D(7) * 0.7 + N(7) * 2.2, 15, 70);
+  const waitFront = f.inTarget ? NaN : clamp(2.0 + staff * 2.6 + busy * 1.6 + urban * 0.6 + peak * 1.6 + hurricane * 2.2 + festival * 1.6 + flu * 0.4 - winter * 0.5 - rg * 0.3 + P(8) * 0.45 + frontDow * 0.35 + D(8) * 0.18 + N(8) * 0.6, 0.3, 15);
+  const waitSco = store.template.selfCheckouts === 0 ? NaN : clamp(1.2 + sco * 2.2 + busy * 0.9 + peak * 0.9 + hurricane * 1.2 + festival * 1.1 - rg * 0.2 + P(9) * 0.3 + frontDow * 0.2 + D(9) * 0.1 + N(9) * 0.4, 0.2, 10);
+  const waitRx = clamp(5.0 + rx * 5.5 + staff * 1.6 + peak * 2.6 - (f.driveThru ? 0.6 : 0) + (f.inTarget ? 0.8 : 0) + flu * 2.6 + hurricane * 3 + winter * 0.6 - rg * 0.55 + P(10) * 0.9 + rxDow * 0.9 + D(10) * 0.35 + N(10) * 1.1, 1, 30);
+  const waitDrive = f.driveThru ? clamp(4.0 + rx * 4 + peak * 2 + flu * 1.8 + winter * 1.4 + hurricane * 2 - rg * 0.4 + P(11) * 0.7 + rxDow * 0.7 + D(11) * 0.3 + N(11) * 0.9, 0.5, 25) : NaN;
+  const waitPhoto = f.photoLab ? clamp(2.5 + staff * 2 + peak * 0.9 + festival * 1.2 - rg * 0.2 + P(12) * 0.4 + frontDow * 0.5 + D(12) * 0.2 + N(12) * 0.7, 0.3, 15) : NaN;
+  const traffic = clamp(100 + busy * 5 + hurricane * 30 - winter * 32 + flu * 11 + festival * 24 + heat * 6 + drift + P(13) * 2.5 + D(13) * 1.6 + N(13) * 4, 40, 170);
+  const timeInStore = clamp(11.2 + (f.multiLevel ? 2.4 : 0) - (f.inTarget ? 3.5 : 0) + rx * 1.6 + lockedSlow * 1.2 + staff * 0.8 + flu * 1 - rg * 0.4 + P(14) * 0.7 + frontDow * 0.45 + D(14) * 0.2 + N(14) * 0.9, 3, 30);
+  const reset = clamp(95.5 - lag * 20 - staff * 5 - winter * 6 - hurricane * 8 + t * 2 + reg * 0.6 + P(15) * 2 + D(15) * 0.5 + N(15) * 2.5, 30, 100);
+  const clean = clamp(92.5 - messy * 14 - staff * 5 - busy * 2.5 - (f.open24 ? 2.5 : 0) - urban * 1.5 - t * 3 - winter * 4 - festival * 5 - hurricane * 5 + rg * 1.2 + P(16) * 1.8 - frontDow * 0.6 + D(16) * 0.5 + N(16) * 2.2, 40, 100);
   return { lockedResp, lockedConv, osa, oosFacings, endcapOsa, signage, catConv, waitFront, waitSco, waitRx, waitDrive, waitPhoto, traffic, timeInStore, reset, clean };
 }
 

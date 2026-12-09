@@ -43,7 +43,34 @@ test('dashboard shows one topic at a time and answers a question', async ({ page
   }
   await page.getByLabel('Ask a question about these stores').fill('worst 10 districts by pharmacy wait');
   await page.keyboard.press('Enter');
+  const chart = page.locator('section[aria-label$="customisable chart"]');
+  await expect(chart.getByRole('heading', { name: 'Worst 10 districts by pharmacy wait' })).toBeVisible();
+  await expect(chart.getByRole('listitem')).toHaveCount(10);
   await expect(page.getByText('Send to the owner')).toBeVisible();
+});
+
+test('the dashboard chart re-cuts, drills down and filters', async ({ page }) => {
+  await page.goto('/?fast&role=executive&page=dashboard&topic=waits');
+  const chart = page.locator('section[aria-label$="customisable chart"]');
+  await expect(chart.getByRole('heading', { name: 'Pharmacy wait' })).toBeVisible();
+  await expect(chart.getByRole('listitem')).toHaveCount(6);
+  await chart.getByRole('tab', { name: 'Trend' }).click();
+  await chart.getByRole('tab', { name: 'Compare' }).click();
+  await chart.getByRole('listitem', { name: /^Northeast:/ }).click();
+  await expect(chart.getByText('By market')).toBeVisible();
+  await chart.getByRole('button', { name: /Split by/ }).click();
+  await page.getByRole('option', { name: 'Area type' }).click();
+  await expect(chart.getByRole('listitem')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(chart).toBeVisible();
+});
+
+test('a question a small seat cannot split is read against the estate', async ({ page }) => {
+  await page.goto('/?fast&role=districtLeader&page=dashboard&ask=' + encodeURIComponent('Self-checkout wait in 24-hour urban stores by region'));
+  const chart = page.locator('section[aria-label$="customisable chart"]');
+  await expect(chart.getByText('yours marked')).toBeVisible();
+  await expect(chart.getByText('in this selection')).toBeVisible();
+  await expect(page.getByRole('button', { name: '24-hour' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('store twin opens a zone with its detail, camera and actions', async ({ page }) => {

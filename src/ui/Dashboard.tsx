@@ -1,207 +1,73 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
 import { useScope } from '../scene/useWorldData';
-import { STYLE, ACCENT, VIZ } from '../style/tokens';
-import { KPI_IDS, KPI_META, readKpi, formatKpi, severity, type KpiId, type StoreNode } from '../data/rollup';
-import { runQuery, parseAsk, validateSpec, schemaForAgent, SUGGESTED_ASKS, DIM_LABEL, WINDOW_LABEL, type ChartSpec, type Filters } from '../data/dataset';
-import { describeFilters, ESTATE_TOTAL } from '../data/stores';
+import { STYLE, ACCENT } from '../style/tokens';
+import { KPI_IDS, KPI_META, readKpi, formatKpi, type KpiId, type StoreNode } from '../data/rollup';
+import { parseAsk, validateSpec, schemaForAgent, SUGGESTED_ASKS, type ChartSpec, type Filters } from '../data/dataset';
+import { describeFilters, filterCount, ESTATE_TOTAL, REGIONS } from '../data/stores';
 import { can, type RoleDef, type Scope } from '../data/roles';
 import { rankOf, zoneForKpi } from '../data/links';
 import { fmtHour } from '../data/metrics';
 import { chainFor } from '../data/people';
 import { fetchViz } from '../ai/client';
-import { Icon, StatusMark, fmtInt } from './kit';
-import { Heatmap, LineChart, RankedRows, Empty } from './viz';
+import { Icon, StatusMark, useDismiss, fmtInt } from './kit';
 import { FilterChips, goToScope } from './Chrome';
+import { Explore, downloadCsv, type ExplorePreset, type ExploreView } from './Explore';
 import { LensNumber } from './Lens';
-import { PersonChip, ownerOfArea } from './Reach';
+import { PersonChip } from './Reach';
 import { Card, LockedSection, StockSection, WaitSection, TrafficSection, SignageSection, EngagementSection, ResetsSection, ConditionsSection, TestsSection, StoreTypesSection, AroundSection, type Slice } from './DashSections';
-
-function download(name: string, rows: (string | number)[][]) {
-  const csv = rows.map((r) => r.map((c) => (typeof c === 'string' && /[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(',')).join('\n');
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 500);
-}
 
 const scopeFilters = (scope: Scope): Filters => (scope.kind === 'store' ? { store: [scope.storeId!] } : scope.kind === 'district' ? { district: [scope.district!] } : scope.kind === 'region' ? { region: [scope.region!] } : {});
 
 /* ---------- ask ---------- */
 
-interface Answer {
-  q: string;
+/** A typed question, turned into the same settings the chart's own controls change. */
+interface Asked {
   spec: ChartSpec;
+  question: string;
+  /** Did the question itself say how to split? */
+  explicitSplit: boolean;
   note?: string;
 }
 
-function AnswerCard({ answer, nodes, onClose }: { answer: Answer; nodes: StoreNode[]; onClose: () => void }) {
-  const scenarios = useApp((s) => s.scenarios);
-  const flyIn = useApp((s) => s.flyIn);
-  const openReach = useApp((s) => s.openReach);
-  const say = useApp((s) => s.say);
-  const roleId = useApp((s) => s.role);
-  const { spec } = answer;
-  const meta = KPI_META[spec.metric];
-  const res = useMemo(() => runQuery(spec, scenarios, nodes), [spec, scenarios, nodes]);
-  const [pick, setPick] = useState(0);
-  useEffect(() => setPick(0), [spec]);
-  const fmt = (n: number) => formatKpi(meta, n);
-  const estate = spec.filters?.estate ? describeFilters(spec.filters.estate) : '';
-  const where = [spec.filters?.region?.join(', '), spec.filters?.market?.join(', '), spec.filters?.district?.join(', '), estate].filter(Boolean).join(' · ');
-  const how = `${meta.label} · ${spec.chart === 'line' ? `daily${spec.series ? `, by ${DIM_LABEL[spec.series].toLowerCase()}` : ''}` : `by ${DIM_LABEL[spec.groupBy].toLowerCase()}`} · ${WINDOW_LABEL[spec.chart === 'line' && spec.window === 'today' ? '7d' : spec.window].toLowerCase()} · ${fmtInt(res.storeCount)} stores${where ? ` · ${where}` : ''}`;
-
-  // One sentence that says what the chart says.
-  let read = '';
-  if (res.rows.length) {
-    const first = res.rows[0];
-    const past = res.rows.filter((r) => severity(meta, r.value) > 0).length;
-    read = `${first.label} is ${spec.sort && ((spec.sort === 'asc') !== (meta.better === 'high')) ? 'best' : 'furthest off'} at ${fmt(first.value)}. ${past} of ${res.rows.length} shown ${past === 1 ? 'is' : 'are'} past the ${fmt(meta.warn)} line.`;
-  } else if (res.series.length) {
-    const s = res.series[Math.min(pick, res.series.length - 1)];
-    const vals = s.points.map((p) => p.value).filter((v) => !Number.isNaN(v));
-    if (vals.length > 1) {
-      const d = vals[vals.length - 1] - vals[0];
-      read = `${s.key} moved from ${fmt(vals[0])} to ${fmt(vals[vals.length - 1])} over ${vals.length} days, ${Math.abs(d) < Math.abs(meta.alert - meta.warn) * 0.05 ? 'roughly flat' : (d > 0) === (meta.better === 'high') ? 'improving' : 'getting worse'}.`;
-    }
-  }
-
-  const csv = (): (string | number)[][] => {
-    if (res.rows.length) return [[DIM_LABEL[spec.groupBy], meta.label, 'Stores'], ...res.rows.map((r) => [r.label, Number(r.value.toFixed(2)), r.stores])];
-    if (res.series.length) return [['Day', ...res.series.map((s) => s.key)], ...res.series[0].points.map((p, i) => [p.label, ...res.series.map((s) => Number(s.points[i].value.toFixed(2)))])];
-    return [['Row', 'Column', meta.label], ...res.heat.cells.map((c) => [c.row, c.col, Number(c.value.toFixed(2))])];
-  };
-
-  return (
-    <section className="card rise" style={{ padding: '16px 18px 18px', marginTop: 12, borderColor: STYLE.ruleStrong }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-        <h2 style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>{spec.title || meta.label}</h2>
-        <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6 }}>
-          <button className="btn sm" onClick={() => openReach({ person: ownerOfArea(meta.area), context: { kpi: spec.metric, subject: spec.title || meta.label, body: `${read}\n\n(${how})`, attach: 'this chart' } })}>
-            <Icon name="chat" size={13} />
-            Send to the owner
-          </button>
-          {can(roleId, 'export') && (
-            <button className="btn sm" onClick={() => { download(`${spec.metric}-${spec.groupBy}.csv`, csv()); say('Exported as CSV'); }}>
-              <Icon name="download" size={13} />
-              Export
-            </button>
-          )}
-          <button className="btn ghost sm" onClick={onClose} aria-label="Close answer">
-            <Icon name="close" size={14} />
-          </button>
-        </span>
-      </div>
-      <div style={{ fontSize: 12.5, color: STYLE.textMuted, margin: '2px 0 10px' }}>{how}</div>
-      {read && <p style={{ fontSize: 15, margin: '0 0 12px', maxWidth: 760 }}>{read}</p>}
-
-      {spec.chart === 'line' || spec.groupBy === 'day' ? (
-        res.series.length ? (
-          <>
-            {res.series.length > 1 && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-                {res.series.map((s, i) => (
-                  <button key={s.key} className={`chip ${i === pick ? 'on' : ''}`} aria-pressed={i === pick} onClick={() => setPick(i)}>
-                    {s.key}
-                  </button>
-                ))}
-              </div>
-            )}
-            <LineChart labels={res.series[0].points.map((p) => p.label)} series={[...res.series.filter((_, i) => i !== Math.min(pick, res.series.length - 1)).map((s) => ({ key: s.key, values: s.points.map((p) => p.value), muted: true })), { key: res.series[Math.min(pick, res.series.length - 1)].key, values: res.series[Math.min(pick, res.series.length - 1)].points.map((p) => p.value), color: VIZ.series1 }]} format={fmt} target={{ value: meta.warn, label: `${meta.better === 'high' ? 'floor' : 'limit'} ${fmt(meta.warn)}` }} height={220} />
-          </>
-        ) : (
-          <Empty text="No stores match that question. Loosen a filter and ask again." />
-        )
-      ) : spec.chart === 'heatmap' ? (
-        res.heat.rows.length ? (
-          <Heatmap rows={res.heat.rows} cols={res.heat.cols} value={(r, c) => res.heat.cells.find((x) => x.row === res.heat.rows[r] && x.col === res.heat.cols[c])?.value ?? NaN} format={fmt} labelWidth={150} cellH={24} darkIs={meta.better === 'high' ? 'less' : 'more'} colEvery={res.heat.cols.length > 12 ? 3 : 1} unitNote={`darker is ${meta.better === 'high' ? 'lower' : 'higher'}, the side that needs attention`} />
-        ) : (
-          <Empty text="No stores match that question. Loosen a filter and ask again." />
-        )
-      ) : res.rows.length ? (
-        spec.chart === 'table' ? (
-          <table className="tnum" style={{ width: '100%', maxWidth: 720 }}>
-            <thead>
-              <tr>
-                <th style={{ fontSize: 12, fontWeight: 400, color: STYLE.textMuted, textAlign: 'left', paddingBottom: 6 }}>{DIM_LABEL[spec.groupBy]}</th>
-                <th style={{ fontSize: 12, fontWeight: 400, color: STYLE.textMuted, textAlign: 'right', paddingBottom: 6 }}>{meta.short}</th>
-                <th style={{ fontSize: 12, fontWeight: 400, color: STYLE.textMuted, textAlign: 'right', paddingBottom: 6 }}>Stores</th>
-              </tr>
-            </thead>
-            <tbody>
-              {res.rows.map((r) => (
-                <tr key={r.key}>
-                  <td style={{ fontSize: 13.5, padding: '7px 0', borderTop: `1px solid ${STYLE.rule}` }}>
-                    {r.storeId ? (
-                      <button className="linkish" style={{ textDecoration: 'none', fontSize: 13.5 }} onClick={() => flyIn(r.storeId!, { zoneId: zoneForKpi(spec.metric) })}>
-                        {r.label}
-                      </button>
-                    ) : (
-                      r.label
-                    )}
-                  </td>
-                  <td style={{ fontSize: 13.5, textAlign: 'right', padding: '7px 0', borderTop: `1px solid ${STYLE.rule}`, fontWeight: 600 }}>
-                    <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                      {severity(meta, r.value) > 0 && <StatusMark status={severity(meta, r.value) >= 1 ? 'act' : 'watch'} size={7} />}
-                      {fmt(r.value)}
-                    </span>
-                  </td>
-                  <td style={{ fontSize: 13.5, textAlign: 'right', padding: '7px 0', borderTop: `1px solid ${STYLE.rule}` }}>{fmtInt(r.stores)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <div style={{ maxWidth: 860 }}>
-            <RankedRows rows={res.rows.slice(0, spec.limit ?? 14).map((r) => ({ key: r.key, label: r.label, value: r.value, sub: r.storeId ? r.rankNote : `${fmtInt(r.stores)} stores`, flagged: severity(meta, r.value) > 0, highlight: r.highlight, onClick: r.storeId ? () => flyIn(r.storeId!, { zoneId: zoneForKpi(spec.metric) }) : undefined }))} format={fmt} target={meta.target} labelWidth={200} />
-            {res.rows.length > (spec.limit ?? 14) && <div style={{ fontSize: 12, color: STYLE.textMuted, marginTop: 6 }}>{spec.limit ?? 14} of {res.rows.length} shown, furthest off first. Export for the rest.</div>}
-          </div>
-        )
-      ) : (
-        <Empty text="No stores match that question. Loosen a filter and ask again." />
-      )}
-      {answer.note && <div style={{ fontSize: 12.5, color: STYLE.textMuted, marginTop: 10 }}>{answer.note}</div>}
-    </section>
-  );
-}
-
-function AskBar({ role, scope, nodes }: { role: RoleDef; scope: Scope; nodes: StoreNode[] }) {
+function AskBar({ role, scope, metric, asked, onAsk, initial }: { role: RoleDef; scope: Scope; metric: KpiId; asked: boolean; onAsk: (a: Asked) => void; initial?: string }) {
   const scenarios = useApp((s) => s.scenarios);
   const filters = useApp((s) => s.filters);
   const [q, setQ] = useState('');
-  const [answer, setAnswer] = useState<Answer | null>(null);
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
-  const base = useMemo<ChartSpec>(() => ({ title: '', chart: 'bar', metric: role.focus[0], groupBy: scope.kind === 'estate' ? 'region' : scope.kind === 'region' ? 'district' : 'store', filters: { ...scopeFilters(scope), estate: filters }, window: 'today' }), [role, scope, filters]);
+  const base = useMemo<ChartSpec>(() => ({ title: '', chart: 'bar', metric, groupBy: scope.kind === 'estate' ? 'region' : scope.kind === 'region' ? 'market' : 'store', filters: { ...scopeFilters(scope), estate: filters }, window: 'today' }), [metric, scope, filters]);
 
   // A new seat is a new conversation.
+  useEffect(() => setQ(''), [role.id]);
   useEffect(() => {
-    setAnswer(null);
-    setQ('');
-  }, [role.id]);
+    if (!asked) setQ('');
+  }, [asked]);
 
   const ask = (text: string) => {
     const question = text.trim();
     if (!question) return;
     setQ(question);
+    const explicitSplit = /\bby (region|market|metro|city|district|area|urban|layout|store)|\b(bottom|worst|top|best|lowest|highest|longest|shortest|slowest|fastest)\b/i.test(question);
+    const title = question.charAt(0).toUpperCase() + question.slice(1).replace(/\?$/, '');
     const local = parseAsk(question, base);
-    local.filters = { ...local.filters, ...scopeFilters(scope) };
     const id = ++seq.current;
-    local.title = local.title.charAt(0).toUpperCase() + local.title.slice(1);
-    setAnswer({ q: question, spec: local });
+    onAsk({ spec: local, question: title, explicitSplit });
     setBusy(true);
     fetchViz(question, schemaForAgent(), { seat: role.label, scope: scope.label }, scenarios)
       .then((a) => {
         if (!a || id !== seq.current) return;
-        const v = validateSpec(a.spec, local);
-        setAnswer({ q: question, spec: { ...v, filters: { ...v.filters, ...scopeFilters(scope) } }, note: a.narrative || undefined });
+        onAsk({ spec: validateSpec(a.spec, local), question: title, explicitSplit: true, note: a.narrative || undefined });
       })
       .finally(() => {
         if (id === seq.current) setBusy(false);
       });
   };
+
+  // A link can carry a question: ?page=dashboard&ask=…
+  useEffect(() => {
+    if (initial) ask(initial);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>
@@ -219,16 +85,43 @@ function AskBar({ role, scope, nodes }: { role: RoleDef; scope: Scope; nodes: St
           {busy ? 'Reading…' : 'Chart it'}
         </button>
       </form>
-      {!answer && (
+      {!asked && scope.kind !== 'store' && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-          {SUGGESTED_ASKS.slice(0, scope.kind === 'store' ? 0 : 3).map((s) => (
+          {SUGGESTED_ASKS.slice(0, 3).map((s) => (
             <button key={s} className="chip" onClick={() => ask(s)}>
               {s}
             </button>
           ))}
         </div>
       )}
-      {answer && <AnswerCard answer={answer} nodes={nodes} onClose={() => setAnswer(null)} />}
+    </div>
+  );
+}
+
+/** Which regions are in. Only seats that see more than one region get this. */
+function RegionPick({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  const label = value.length === 0 ? 'All regions' : value.length <= 2 ? value.join(', ') : `${value.length} regions`;
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <button className={`chip ${value.length ? 'on' : ''}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {label}
+        <Icon name="chevron" size={12} />
+      </button>
+      {open && (
+        <div className="float rise" role="listbox" aria-label="Regions" aria-multiselectable style={{ position: 'absolute', left: 0, top: 34, width: 210, padding: 6, zIndex: 60 }}>
+          {[{ id: '', label: 'All regions' }, ...REGIONS.map((r) => ({ id: r as string, label: r as string }))].map((r) => {
+            const on = r.id ? value.includes(r.id) : value.length === 0;
+            return (
+              <button key={r.label} role="option" aria-selected={on} onClick={() => onChange(!r.id ? [] : on ? value.filter((x) => x !== r.id) : [...value, r.id])} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', border: 'none', background: 'transparent', borderRadius: 7, padding: '6px 8px', fontSize: 13.5, fontWeight: on ? 600 : 400 }}>
+                <span style={{ width: 15, height: 15, borderRadius: r.id ? 4 : 8, border: `1px solid ${on ? STYLE.text : STYLE.ruleStrong}`, background: on ? STYLE.text : 'transparent', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{on && <Icon name="check" size={11} color="#fff" />}</span>
+                {r.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -299,22 +192,25 @@ interface Topic {
   id: string;
   label: string;
   kpi?: KpiId;
-  /** Comfortable reading width for this topic's card. */
+  /** The measures the topic's chart offers first. */
+  measures?: KpiId[];
+  /** Comfortable reading width for this topic's detail card. */
   width: number;
 }
 const TOPICS: Topic[] = [
-  { id: 'locked', label: 'Locked cases', kpi: 'lockedResp', width: 900 },
-  { id: 'stock', label: 'Out-of-stocks', kpi: 'osa', width: 640 },
-  { id: 'waits', label: 'Wait times', kpi: 'waitRx', width: 640 },
-  { id: 'traffic', label: 'Traffic', kpi: 'traffic', width: 900 },
-  { id: 'signage', label: 'Signage', kpi: 'signage', width: 640 },
-  { id: 'engagement', label: 'Categories', kpi: 'catConv', width: 900 },
-  { id: 'resets', label: 'Resets', kpi: 'reset', width: 600 },
-  { id: 'conditions', label: 'Store conditions', kpi: 'clean', width: 600 },
+  { id: 'locked', label: 'Locked cases', kpi: 'lockedResp', measures: ['lockedResp', 'lockedConv'], width: 900 },
+  { id: 'stock', label: 'Out-of-stocks', kpi: 'osa', measures: ['osa', 'endcapOsa', 'oosFacings'], width: 640 },
+  { id: 'waits', label: 'Wait times', kpi: 'waitRx', measures: ['waitRx', 'waitFront', 'waitSco', 'waitDrive', 'waitPhoto'], width: 640 },
+  { id: 'traffic', label: 'Traffic', kpi: 'traffic', measures: ['traffic', 'timeInStore'], width: 900 },
+  { id: 'signage', label: 'Signage', kpi: 'signage', measures: ['signage'], width: 640 },
+  { id: 'engagement', label: 'Categories', kpi: 'catConv', measures: ['catConv'], width: 900 },
+  { id: 'resets', label: 'Resets', kpi: 'reset', measures: ['reset'], width: 600 },
+  { id: 'conditions', label: 'Store conditions', kpi: 'clean', measures: ['clean'], width: 600 },
   { id: 'tests', label: 'Test vs. control', width: 600 },
   { id: 'around', label: 'Around the stores', width: 640 },
   { id: 'types', label: 'By kind of store', width: 900 },
 ];
+const topicOf = (k: KpiId) => TOPICS.find((t) => t.measures?.includes(k));
 
 /** Where each seat starts. Every seat can open every topic. */
 const FIRST: Record<string, string> = { storeManager: 'locked', districtLeader: 'locked', regionDirector: 'waits', merchandising: 'engagement', pharmacyOps: 'waits', assetProtection: 'locked', insights: 'traffic', executive: 'traffic' };
@@ -335,20 +231,39 @@ export function Dashboard() {
   const hour = useApp((s) => s.hour);
   const scenarios = useApp((s) => s.scenarios);
   const setPage = useApp((s) => s.setPage);
+  const setFilters = useApp((s) => s.setFilters);
   const clearFilters = useApp((s) => s.clearFilters);
   const say = useApp((s) => s.say);
-  const { nodes, role, scope, inScope, view, filters, filtered } = useScope();
-  const slice = useMemo<Slice>(() => ({ view, scope, scenarios, hour, seed: `${scope.label}|${describeFilters(filters)}` }), [view, scope, scenarios, hour, filters]);
-  const [topicId, setTopicId] = useState(FIRST[role.id] ?? 'locked');
+  const { nodes, role, scope, inScope, view: scoped, filters } = useScope();
+  // Regions are a page filter for the seats that see more than one.
+  const [regions, setRegions] = useState<string[]>([]);
+  const pickRegions = scope.kind === 'estate';
+  const view = useMemo(() => (pickRegions && regions.length ? scoped.filter((n) => regions.includes(n.store.region)) : scoped), [scoped, regions, pickRegions]);
+  const filtered = filterCount(filters) > 0 || (pickRegions && regions.length > 0);
+  const filterText = [pickRegions && regions.length ? regions.join(', ') : '', describeFilters(filters)].filter(Boolean).join(' · ');
+  const slice = useMemo<Slice>(() => ({ view, scope, scenarios, hour, seed: `${scope.label}|${filterText}` }), [view, scope, scenarios, hour, filterText]);
+  const [topicId, setTopicId] = useState(() => new URLSearchParams(location.search).get('topic') ?? FIRST[role.id] ?? 'locked');
+  // A typed question presets the topic's chart. `run` remounts the chart whenever its starting point changes.
+  const [asked, setAsked] = useState<ExplorePreset | null>(null);
+  const [run, setRun] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
+  const [linkAsk] = useState(() => new URLSearchParams(location.search).get('ask') ?? undefined);
+  // A new seat starts on its own topic, with a clean chart.
+  const seat = useRef(role.id);
   useEffect(() => {
-    setTopicId(new URLSearchParams(location.search).get('topic') ?? FIRST[role.id] ?? 'locked');
+    if (seat.current === role.id) return;
+    seat.current = role.id;
+    setTopicId(FIRST[role.id] ?? 'locked');
+    setAsked(null);
+    setRegions([]);
+    setRun((n) => n + 1);
     scroller.current?.scrollTo({ top: 0 });
   }, [role.id]);
   if (page !== 'dashboard') return null;
 
   const topic = TOPICS.find((t) => t.id === topicId) ?? TOPICS[0];
   const flaggedStores = view.filter((n) => n.urgency >= 0.5).length;
+  const placeLabel = pickRegions && regions.length ? (regions.length <= 2 ? regions.join(' and ') : `${regions.length} regions`) : scope.label;
   const section: Record<string, React.ReactNode> = {
     locked: <LockedSection slice={slice} />,
     stock: <StockSection slice={slice} />,
@@ -363,8 +278,43 @@ export function Dashboard() {
     types: scope.kind === 'store' ? <StandingSection slice={slice} nodes={nodes} /> : <StoreTypesSection slice={slice} />,
   };
 
+  const openTopic = (id: string) => {
+    setTopicId(id);
+    setAsked(null);
+    setRun((n) => n + 1);
+  };
+
+  /** A question sets the same things a person would: the store filters, the regions, the topic and the chart. */
+  const onAsk = ({ spec, question, explicitSplit, note }: Asked) => {
+    const meta = KPI_META[spec.metric];
+    const f = spec.filters ?? {};
+    if (f.estate && describeFilters(f.estate) !== describeFilters(filters)) setFilters({ area: [...f.estate.area], layout: [...f.estate.layout], features: { ...f.estate.features } });
+    const market = f.market?.length === 1 ? f.market[0] : undefined;
+    if (pickRegions) {
+      if (market) setRegions([]);
+      else if (f.region?.length) setRegions(f.region);
+    }
+    const view: ExploreView = spec.chart === 'line' || spec.groupBy === 'day' ? 'trend' : spec.chart === 'heatmap' ? 'heatmap' : spec.chart === 'table' ? 'table' : 'compare';
+    const dim = view === 'trend' ? spec.series : spec.groupBy;
+    setAsked({
+      metric: spec.metric,
+      split: explicitSplit && dim && dim !== 'day' ? dim : undefined,
+      view,
+      period: spec.window,
+      best: !!spec.sort && spec.sort !== (meta.better === 'high' ? 'asc' : 'desc'),
+      limit: spec.limit,
+      focus: market ? [{ dim: 'market', key: market }] : undefined,
+      question,
+      note,
+    });
+    setTopicId(topicOf(spec.metric)?.id ?? topicId);
+    setRun((n) => n + 1);
+  };
+
+  const preset: ExplorePreset | null = asked ?? (topic.kpi ? { metric: topic.kpi } : null);
+
   const exportAll = () => {
-    download(`store-intelligence-${scope.label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.csv`, [
+    downloadCsv(`store-intelligence-${placeLabel.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.csv`, [
       ['Measure', 'Value', 'Unit', 'Target', 'Stores reporting', 'Stores past threshold'],
       ...KPI_IDS.map((k) => {
         const r = readKpi(view, k);
@@ -372,6 +322,10 @@ export function Dashboard() {
       }),
     ]);
     say('Exported 16 measures as CSV');
+  };
+  const clearAll = () => {
+    clearFilters();
+    setRegions([]);
   };
 
   return (
@@ -417,14 +371,21 @@ export function Dashboard() {
         </header>
 
         <div style={{ marginTop: 16 }}>
-          <AskBar role={role} scope={scope} nodes={nodes} />
+          <AskBar role={role} scope={scope} metric={topic.kpi ?? role.focus[0]} asked={!!asked} onAsk={onAsk} initial={linkAsk} />
         </div>
 
         {scope.kind !== 'store' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '14px 0 12px', marginTop: 4, borderBottom: `1px solid ${STYLE.rule}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '14px 0 12px', marginTop: 4, borderBottom: `1px solid ${STYLE.rule}` }}>
+            <span style={{ fontSize: 12.5, color: STYLE.textMuted, marginRight: 2 }}>Stores in every chart</span>
+            {pickRegions && (
+              <>
+                <RegionPick value={regions} onChange={setRegions} />
+                <span style={{ width: 1, height: 18, background: STYLE.rule, margin: '0 2px' }} />
+              </>
+            )}
             <FilterChips compact />
             {filtered && (
-              <button className="btn ghost sm" onClick={clearFilters}>
+              <button className="btn ghost sm" onClick={clearAll}>
                 Clear
               </button>
             )}
@@ -434,8 +395,8 @@ export function Dashboard() {
         {view.length === 0 ? (
           <div className="card" style={{ marginTop: 16, padding: 28 }}>
             <div style={{ fontSize: 17, fontWeight: 600 }}>No stores match these filters</div>
-            <p style={{ fontSize: 14, color: STYLE.textMuted, margin: '6px 0 14px' }}>{describeFilters(filters)} leaves nothing in {scope.label}. Clear a filter to see the stores again.</p>
-            <button className="btn primary" onClick={clearFilters}>
+            <p style={{ fontSize: 14, color: STYLE.textMuted, margin: '6px 0 14px' }}>{filterText} leaves nothing in {scope.label}. Clear a filter to see the stores again.</p>
+            <button className="btn primary" onClick={clearAll}>
               Clear filters
             </button>
           </div>
@@ -443,10 +404,13 @@ export function Dashboard() {
           <div className="dash-split" style={{ marginTop: 16 }}>
             <nav aria-label="Topics" style={{ display: 'grid', gap: 2, alignContent: 'start' }}>
               {TOPICS.map((t) => (
-                <TopicRow key={t.id} topic={t.id === 'types' && scope.kind === 'store' ? { ...t, label: 'Where this store stands' } : t} nodes={view} on={t.id === topic.id} onClick={() => setTopicId(t.id)} note={t.id === 'tests' ? '5 tests' : t.id === 'around' ? (scenarios.length ? `${scenarios.length} on` : '') : ''} />
+                <TopicRow key={t.id} topic={t.id === 'types' && scope.kind === 'store' ? { ...t, label: 'Where this store stands' } : t} nodes={view} on={t.id === topic.id} onClick={() => openTopic(t.id)} note={t.id === 'tests' ? '5 tests' : t.id === 'around' ? (scenarios.length ? `${scenarios.length} on` : '') : ''} />
               ))}
             </nav>
-            <div style={{ minWidth: 0, maxWidth: topic.width }}>{section[topic.id]}</div>
+            <div style={{ minWidth: 0, display: 'grid', gap: 14 }}>
+              {preset && <Explore key={`${role.id}|${topic.id}|${run}`} preset={preset} topicMeasures={topic.measures ?? []} nodes={nodes} base={view} scope={scope} filters={filters} placeLabel={placeLabel} onReset={() => openTopic(topic.id)} />}
+              <div style={{ minWidth: 0, maxWidth: topic.width }}>{section[topic.id]}</div>
+            </div>
           </div>
         )}
       </div>

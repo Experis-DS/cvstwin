@@ -13,7 +13,7 @@ import { project } from '../map/projection';
 import { storeById } from '../data/stores';
 import type { StoreNode } from '../data/rollup';
 import { useWorldData } from './useWorldData';
-import { nav, goNational, ladderClick, settleAfterDrag, zoomAtCursor, minZoom, ZOOM_MAX } from '../map/nav';
+import { nav, goNational, ladderClick, settleAfterDrag, zoomAbout, minZoom } from '../map/nav';
 import { levelFor } from '../map/places';
 
 /**
@@ -142,6 +142,7 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
       mapPan.x += w1.x - w0.x;
       mapPan.z += w1.z - w0.z;
     };
+    (window as unknown as { __kmAt: unknown }).__kmAt = (x: number, y: number) => kmAt(x, y);
     const centreKm = () => {
       const sc = scaleRef.current;
       return { x: (MAP_TGT.x - mapPan.x) / sc, z: (MAP_TGT.z - mapPan.z) / sc };
@@ -152,27 +153,19 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
       // The map owns the gesture: no page zoom on pinch, no rubber-band scroll.
       e.preventDefault();
       const s = st.current;
+      // Any scroll zooms about the pointer: a mouse wheel, two fingers on a trackpad, or a pinch.
+      // Scroll up (or pinch out) zooms in. Devices report very different numbers for the same
+      // gesture, so each kind is scaled to feel the same.
       const pinch = e.ctrlKey || e.metaKey;
-      // A trackpad's two-finger scroll reports wheelDelta as exactly -3x delta; a mouse wheel reports steps of 120.
-      const legacy = (e as WheelEvent & { wheelDeltaY?: number; wheelDeltaX?: number });
-      const trackpad = !pinch && e.deltaMode === 0 && legacy.wheelDeltaY !== undefined && legacy.wheelDeltaY === -3 * e.deltaY && legacy.wheelDeltaX === -3 * e.deltaX;
-      if (trackpad) {
-        // Two fingers pan, and the map follows the fingers (the system's natural-scroll setting is already in the deltas).
-        panBy(e.clientX, e.clientY, e.clientX - e.deltaX, e.clientY - e.deltaY);
-        nav.goal = null;
-        nav.snap = null;
-        nav.atHome = false;
-        return;
-      }
-      // Pinch or a mouse wheel zooms about the cursor: the point under the pointer stays put.
-      const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
-      s.zoom = THREE.MathUtils.clamp(s.zoom * Math.exp(-dy * (pinch ? 0.012 : 0.0016)), minZoom(), ZOOM_MAX);
-      const km = kmAt(e.clientX, e.clientY);
-      if (km) zoomAtCursor(km, { x: km.wx, z: km.wz }, s.zoom);
-      else {
-        const c = centreKm();
-        zoomAtCursor(c, { x: MAP_TGT.x, z: MAP_TGT.z }, s.zoom);
-      }
+      const wd = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+      let factor: number;
+      if (pinch) factor = Math.exp(-e.deltaY * 0.012);
+      else if (e.deltaMode === 1) factor = Math.pow(1.22, -e.deltaY / 3); // a wheel reporting lines
+      else if (wd !== undefined && wd !== 0 && wd % 120 === 0 && wd !== -3 * e.deltaY) factor = Math.pow(1.22, wd / 120); // a wheel with notches
+      else factor = Math.exp(-e.deltaY * 0.0045); // a trackpad or smooth wheel reporting pixels
+      factor = THREE.MathUtils.clamp(factor, 0.5, 2);
+      zoomAbout(worldAt(e.clientX, e.clientY, w0) ? { x: w0.x, z: w0.z } : { x: MAP_TGT.x, z: MAP_TGT.z }, factor);
+      if (nav.goal) s.zoom = nav.goal.zoom;
     };
     const onDown = (e: PointerEvent) => {
       if (useApp.getState().view !== 'nation') return;
@@ -225,19 +218,20 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
       }
     };
     // Safari reports a trackpad pinch as gesture events rather than ctrl-wheel.
-    let pinch0 = 1;
+    let lastScale = 1;
     const onGestureStart = (e: Event) => {
       if (useApp.getState().view !== 'nation') return;
       e.preventDefault();
-      pinch0 = st.current.zoom;
+      lastScale = 1;
     };
     const onGestureChange = (e: Event) => {
       if (useApp.getState().view !== 'nation') return;
       e.preventDefault();
       const g = e as Event & { scale?: number; clientX?: number; clientY?: number };
-      st.current.zoom = THREE.MathUtils.clamp(pinch0 * (g.scale ?? 1), minZoom(), ZOOM_MAX);
-      const km = kmAt(g.clientX ?? window.innerWidth / 2, g.clientY ?? window.innerHeight / 2);
-      if (km) zoomAtCursor(km, { x: km.wx, z: km.wz }, st.current.zoom);
+      const scale = g.scale ?? 1;
+      zoomAbout(worldAt(g.clientX ?? window.innerWidth / 2, g.clientY ?? window.innerHeight / 2, w0) ? { x: w0.x, z: w0.z } : { x: MAP_TGT.x, z: MAP_TGT.z }, scale / lastScale);
+      lastScale = scale;
+      if (nav.goal) st.current.zoom = nav.goal.zoom;
     };
     el.addEventListener('gesturestart', onGestureStart);
     el.addEventListener('gesturechange', onGestureChange);

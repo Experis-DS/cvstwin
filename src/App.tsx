@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { Scene } from './scene/Scene';
 import { useApp, DRAWER_TABS, type DrawerTab, type Page } from './state/store';
 import { useStoreData } from './scene/useStoreData';
-import { TopBar, ContextBar, Scrubber, MapControls, StopLabel, PresenterHud, Toast, goToScope } from './ui/Chrome';
+import { TopBar, ContextBar, Scrubber, MapControls, StopLabel, PresenterHud, Toast } from './ui/Chrome';
+import { goNational } from './map/nav';
 import { Drawer } from './ui/Drawer';
 import { AiPanel } from './ui/AiPanel';
 import { RightRail } from './ui/RightRail';
@@ -50,7 +51,9 @@ function applyUrl() {
     s().flyIn(anchorStore(role.scope).id);
     s().arrive();
   } else {
-    goToScope(role.id);
+    // Always open on the whole country. The seat's own stores are highlighted on it;
+    // switching seats in the top bar is what zooms to a district or region.
+    goNational();
   }
   if (page && PAGES.includes(page as Page)) s().setPage(page as Page);
   else if (!store && role.home === 'dashboard') s().setPage('dashboard');
