@@ -1,6 +1,10 @@
 {
  "program": "Store Intelligence Twin",
  "client": "",
+ "downloads": [
+  { "label": "Deck", "note": "PDF · 16 slides", "file": "downloads/Store-Intelligence-Twin-Deck.pdf" },
+  { "label": "One-pager", "note": "PDF · 1 page", "file": "downloads/Store-Intelligence-Twin-One-Pager.pdf" }
+ ],
  "integrations": {
   "tasks": "Task app",
   "teams": "Teams",

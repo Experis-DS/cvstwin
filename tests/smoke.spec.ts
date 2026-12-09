@@ -97,3 +97,16 @@ test('resets and tests pages render', async ({ page }) => {
   await page.getByRole('button', { name: 'Set up a test' }).click();
   await expect(page.getByText('The match')).toBeVisible();
 });
+
+test('the top bar offers the deck and the one-pager as downloads', async ({ page }) => {
+  await page.goto('/?fast');
+  await page.getByRole('button', { name: 'Downloads' }).click();
+  const menu = page.getByRole('menu', { name: 'Downloads' });
+  await expect(menu.getByRole('menuitem')).toHaveCount(2);
+  for (const item of await menu.getByRole('menuitem').all()) {
+    const href = await item.getAttribute('href');
+    const res = await page.request.get(new URL(href!, page.url()).toString());
+    expect(res.ok()).toBeTruthy();
+    expect(res.headers()['content-type']).toContain('pdf');
+  }
+});

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 — Downloads
+
+- A downloads icon in the top bar opens the collateral: the deck (PDF, 16 slides) and the one-pager (PDF). Files are in `public/downloads`; the list is `downloads` in `src/config/catalog.json`.
+
 ## 0.3.1 — Unbranded top bar, louder Tour
 
 - The client mark and name are gone from the top bar; the product name stands alone. Set `client` in `src/config/catalog.json` to brand it again.

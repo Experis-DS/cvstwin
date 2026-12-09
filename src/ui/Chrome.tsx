@@ -54,6 +54,49 @@ export function Wordmark() {
   );
 }
 
+/** The collateral that goes with the tool, from config/catalog.json. Files live in public/downloads. */
+function Downloads() {
+  const say = useApp((s) => s.say);
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  if (!catalog.downloads.length) return null;
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <button className="btn ghost" aria-label="Downloads" aria-haspopup="menu" aria-expanded={open} title="Downloads: the deck and the one-pager" onClick={() => setOpen((o) => !o)} style={{ height: 34, width: 38, padding: 0, justifyContent: 'center', color: open ? STYLE.text : STYLE.textMuted, background: open ? STYLE.plane : 'transparent' }}>
+        <Icon name="download" size={17} />
+      </button>
+      {open && (
+        <div className="float rise" role="menu" aria-label="Downloads" style={{ position: 'absolute', right: 0, top: 44, width: 270, padding: 6, zIndex: 80 }}>
+          <div style={{ fontSize: 12.5, color: STYLE.textMuted, padding: '4px 10px 6px' }}>Downloads</div>
+          {catalog.downloads.map((d) => (
+            <a
+              key={d.file}
+              role="menuitem"
+              href={d.file}
+              download
+              onClick={() => {
+                setOpen(false);
+                say(`Downloading the ${d.label.toLowerCase()}`);
+              }}
+              style={{ display: 'grid', gridTemplateColumns: '22px 1fr', gap: 10, alignItems: 'center', padding: '9px 10px', borderRadius: 9, textDecoration: 'none', color: STYLE.text }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = STYLE.plane)}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+              onFocus={(e) => (e.currentTarget.style.background = STYLE.plane)}
+              onBlur={(e) => (e.currentTarget.style.background = 'transparent')}
+            >
+              <Icon name="download" size={16} color={STYLE.textMuted} />
+              <span>
+                <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{d.label}</span>
+                <span style={{ display: 'block', fontSize: 12, color: STYLE.textMuted }}>{d.note}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const PAGES: { id: Page; label: string; icon: 'map' | 'chart' | 'reset' | 'flask'; hint: string }[] = [
   { id: 'twin', label: 'Stores', icon: 'map', hint: 'The map and every store behind it (M)' },
   { id: 'dashboard', label: 'Dashboard', icon: 'chart', hint: 'Every priority on one page, for the stores you are looking at (D)' },
@@ -191,6 +234,7 @@ export function TopBar() {
           <Icon name="play" size={15} />
           Tour
         </button>
+        <Downloads />
         <button className="btn ghost" style={{ height: 34, position: 'relative', color: activityOpen ? STYLE.text : STYLE.textMuted, background: activityOpen ? STYLE.plane : 'transparent' }} onClick={() => a.toggleActivity()} title="Messages, tasks and visits for this seat (N)" aria-label={`Activity, ${inbox} for you`}>
           <Icon name="bell" size={16} />
           Activity
