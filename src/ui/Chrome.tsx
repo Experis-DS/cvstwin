@@ -36,11 +36,17 @@ function MapCrumbs() {
 
 /** Client and product as text — no logo asset. */
 export function Wordmark() {
+  // `client` in config/catalog.json brands the bar. Left empty, the product name stands alone.
+  const client = catalog.client.trim();
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }} title={`Build ${buildLabel}`}>
-      <span style={{ width: 22, height: 22, borderRadius: 6, background: ACCENT, flex: 'none' }} />
-      <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>{catalog.client}</span>
-      <span className="hide-narrow" style={{ fontSize: 14.5, color: STYLE.textMuted, whiteSpace: 'nowrap' }}>{catalog.program}</span>
+      {client && (
+        <>
+          <span style={{ width: 22, height: 22, borderRadius: 6, background: ACCENT, flex: 'none' }} />
+          <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>{client}</span>
+        </>
+      )}
+      {client ? <span className="hide-narrow" style={{ fontSize: 14.5, color: STYLE.textMuted, whiteSpace: 'nowrap' }}>{catalog.program}</span> : <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>{catalog.program}</span>}
       <span title={`Demonstration build ${versionLabel}. Every store, person and figure is synthetic.`} style={{ fontSize: 11.5, color: STYLE.textMuted, border: `1px solid ${STYLE.rule}`, borderRadius: 999, padding: '1px 8px', whiteSpace: 'nowrap' }}>
         Demo · synthetic data
       </span>
@@ -181,8 +187,8 @@ export function TopBar() {
         )}
       </nav>
       <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
-        <button className="btn ghost" style={{ height: 34, color: hud ? STYLE.text : STYLE.textMuted, background: hud ? STYLE.plane : 'transparent' }} onClick={a.togglePresenterHud} title="Guided tour of the eleven priorities (P, then ← →)">
-          <Icon name="play" size={14} />
+        <button className="btn primary" aria-pressed={hud} style={{ height: 38, padding: '0 16px', fontSize: 15, fontWeight: 700 }} onClick={a.togglePresenterHud} title="Guided tour of the eleven priorities (P, then ← →)">
+          <Icon name="play" size={15} />
           Tour
         </button>
         <button className="btn ghost" style={{ height: 34, position: 'relative', color: activityOpen ? STYLE.text : STYLE.textMuted, background: activityOpen ? STYLE.plane : 'transparent' }} onClick={() => a.toggleActivity()} title="Messages, tasks and visits for this seat (N)" aria-label={`Activity, ${inbox} for you`}>

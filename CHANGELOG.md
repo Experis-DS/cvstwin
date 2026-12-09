@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — Unbranded top bar, louder Tour
+
+- The client mark and name are gone from the top bar; the product name stands alone. Set `client` in `src/config/catalog.json` to brand it again.
+- Tour is now a full red button, larger and bold.
+
 ## 0.3.0 — A chart you can re-cut
 
 - Every dashboard topic opens on one customisable chart: pick the measure, split by region, market, district, area type, layout or store, and read it as a ranked comparison, a trend, a heatmap or a table, over today, 7 days or 30 days.

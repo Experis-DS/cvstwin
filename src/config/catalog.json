@@ -1,6 +1,6 @@
 {
  "program": "Store Intelligence Twin",
- "client": "CVS Health",
+ "client": "",
  "integrations": {
   "tasks": "Task app",
   "teams": "Teams",
