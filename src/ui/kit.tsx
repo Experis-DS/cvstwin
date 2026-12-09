@@ -7,6 +7,7 @@ import type { Person } from '../data/people';
 /** Shared small parts. Everything here is plain HTML styled from tokens. */
 
 export const ICON = {
+  external: 'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5',
   chevronRight: 'M9 6l6 6-6 6',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',

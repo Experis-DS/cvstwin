@@ -54,7 +54,7 @@ export function Wordmark() {
   );
 }
 
-/** The collateral that goes with the tool, from config/catalog.json. Files live in public/downloads. */
+/** The collateral that goes with the tool, from config/catalog.json: files in public/downloads, or links that open in a new tab. */
 function Downloads() {
   const say = useApp((s) => s.say);
   const [open, setOpen] = useState(false);
@@ -66,17 +66,17 @@ function Downloads() {
         <Icon name="download" size={17} />
       </button>
       {open && (
-        <div className="float rise" role="menu" aria-label="Downloads" style={{ position: 'absolute', right: 0, top: 44, width: 270, padding: 6, zIndex: 80 }}>
+        <div className="float rise" role="menu" aria-label="Downloads" style={{ position: 'absolute', right: 0, top: 44, width: 280, padding: 6, zIndex: 80 }}>
           <div style={{ fontSize: 12.5, color: STYLE.textMuted, padding: '4px 10px 6px' }}>Downloads</div>
           {catalog.downloads.map((d) => (
             <a
-              key={d.file}
+              key={d.href}
               role="menuitem"
-              href={d.file}
-              download
+              href={d.href}
+              {...(d.download ? { download: true } : { target: '_blank', rel: 'noopener' })}
               onClick={() => {
                 setOpen(false);
-                say(`Downloading the ${d.label.toLowerCase()}`);
+                if (d.download) say(`Downloading the ${d.label.replace(/ \(PDF\)$/, '').toLowerCase()}`);
               }}
               style={{ display: 'grid', gridTemplateColumns: '22px 1fr', gap: 10, alignItems: 'center', padding: '9px 10px', borderRadius: 9, textDecoration: 'none', color: STYLE.text }}
               onMouseEnter={(e) => (e.currentTarget.style.background = STYLE.plane)}
@@ -84,7 +84,7 @@ function Downloads() {
               onFocus={(e) => (e.currentTarget.style.background = STYLE.plane)}
               onBlur={(e) => (e.currentTarget.style.background = 'transparent')}
             >
-              <Icon name="download" size={16} color={STYLE.textMuted} />
+              <Icon name={d.download ? 'download' : 'external'} size={16} color={STYLE.textMuted} />
               <span>
                 <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{d.label}</span>
                 <span style={{ display: 'block', fontSize: 12, color: STYLE.textMuted }}>{d.note}</span>

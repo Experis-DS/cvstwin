@@ -2,8 +2,9 @@
  "program": "Store Intelligence Twin",
  "client": "",
  "downloads": [
-  { "label": "Deck", "note": "PDF · 16 slides", "file": "downloads/Store-Intelligence-Twin-Deck.pdf" },
-  { "label": "One-pager", "note": "PDF · 1 page", "file": "downloads/Store-Intelligence-Twin-One-Pager.pdf" }
+  { "label": "Deck", "note": "Interactive · opens in a new tab", "href": "https://experis-ds.github.io/cvstwin-deck/", "download": false },
+  { "label": "Deck (PDF)", "note": "16 slides", "href": "downloads/Store-Intelligence-Twin-Deck.pdf", "download": true },
+  { "label": "One-pager (PDF)", "note": "1 page", "href": "downloads/Store-Intelligence-Twin-One-Pager.pdf", "download": true }
  ],
  "integrations": {
   "tasks": "Task app",

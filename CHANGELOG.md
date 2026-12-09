@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 — The deck, live
+
+- The downloads menu also opens the interactive deck in a new tab. Entries in `downloads` (`src/config/catalog.json`) are now `href` plus `download: true|false`.
+
 ## 0.3.2 — Downloads
 
 - A downloads icon in the top bar opens the collateral: the deck (PDF, 16 slides) and the one-pager (PDF). Files are in `public/downloads`; the list is `downloads` in `src/config/catalog.json`.
