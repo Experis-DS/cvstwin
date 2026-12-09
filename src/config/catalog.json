@@ -1,6 +1,7 @@
 {
  "program": "Store Intelligence Twin",
  "client": "",
+ "access": { "sha256": "263df4565e2ff1a307063e087e68d88190ad01ae3dbb164aa1e8ec6781b9fd26" },
  "downloads": [
   { "label": "Deck", "note": "Interactive · opens in a new tab", "href": "https://experis-ds.github.io/cvstwin-deck/", "download": false },
   { "label": "Deck (PDF)", "note": "16 slides", "href": "downloads/Store-Intelligence-Twin-Deck.pdf", "download": true },

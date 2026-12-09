@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+// Read from the repo root, where `npm test` runs.
+const catalog = JSON.parse(readFileSync('src/config/catalog.json', 'utf8')) as { access: { sha256: string } };
 
 /**
  * Smoke: every seat opens, every page renders, a store twin loads with its
@@ -9,6 +13,10 @@ const errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors.length = 0;
   page.on('pageerror', (e) => errors.push(e.message));
+  // Past the access screen, the way a returning visitor is: by the stored hash, not the code.
+  await page.addInitScript((hash) => {
+    if (!sessionStorage.getItem('gate-test')) localStorage.setItem('sit-access', hash);
+  }, catalog.access.sha256);
 });
 test.afterEach(() => expect(errors, errors.join('\n')).toHaveLength(0));
 
@@ -110,4 +118,19 @@ test('the top bar offers the deck and the one-pager as downloads', async ({ page
     expect(res.ok()).toBeTruthy();
     expect(res.headers()['content-type']).toContain('pdf');
   }
+});
+
+test('a first visit asks for the access code and turns away a wrong one', async ({ page }) => {
+  test.skip(!catalog.access.sha256, 'no access code configured');
+  await page.goto('/?fast');
+  await page.evaluate(() => {
+    sessionStorage.setItem('gate-test', '1');
+    localStorage.clear();
+  });
+  await page.reload();
+  await expect(page.getByText('Enter the access code')).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await page.getByLabel('Access code').fill('not-the-code');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('That code does not match')).toBeVisible();
 });

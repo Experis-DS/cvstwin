@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4 — Access code
+
+- The tool opens on an access screen. The code is remembered in the browser after the first entry. Only its SHA-256 is stored, in `access.sha256` in `src/config/catalog.json`; leave that empty to remove the screen.
+- This is a courtesy gate, not security: the check runs in the browser and the site's files, including the PDFs in `downloads/`, stay reachable by direct link.
+
 ## 0.3.3 — The deck, live
 
 - The downloads menu also opens the interactive deck in a new tab. Entries in `downloads` (`src/config/catalog.json`) are now `href` plus `download: true|false`.

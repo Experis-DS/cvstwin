@@ -63,6 +63,8 @@ Pushing to `main` deploys to GitHub Pages (`.github/workflows/pages.yml`).
 
 The top bar is unbranded. To show a client name and mark beside the product name, set `client` in `src/config/catalog.json`.
 
+The tool opens on an access screen. `access.sha256` in the same file is the SHA-256 of the lower-cased code (`printf '%s' 'yourcode' | shasum -a 256`); leave it empty for no screen. The check runs in the browser, so treat it as a courtesy gate, not security.
+
 The downloads icon in the top bar lists `downloads` from the same file: each entry is an `href` and whether it downloads (a PDF in `public/downloads`) or opens in a new tab (the interactive deck). Replace the PDFs there when the deck or one-pager changes.
 
 The briefing text and the Ask bar use an Anthropic model through `api/narrate.ts` when `ANTHROPIC_API_KEY` is set on a host with serverless functions. Without it (GitHub Pages) they fall back to templates and a local parser, and nothing breaks.
