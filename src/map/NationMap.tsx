@@ -12,7 +12,7 @@ import { BeaconMarker } from '../three/beacons/BeaconMarker';
 import { useApp } from '../state/store';
 import { EVENTS, WEATHER, FLU_LEVELS, fluLevel } from '../data/world';
 import { MARKETS, matchesFilters, filterCount, describeStore } from '../data/stores';
-import { aggregate, formatKpi, readKpi, KPI_META, statusOf, STATUS_LABEL, type StoreNode } from '../data/rollup';
+import { aggregate, readKpi, KPI_META, statusOf, STATUS_LABEL, type StoreNode } from '../data/rollup';
 import { roleById, inScope } from '../data/roles';
 import { personFor } from '../data/people';
 import { zoneForKpi } from '../data/links';
@@ -52,6 +52,7 @@ export interface NationMapProps {
 export function NationMap({ nodes, scaleRef, lod }: NationMapProps) {
   const overlays = useApp((s) => s.overlays);
   const filters = useApp((s) => s.filters);
+  const mapLevel = useApp((s) => s.mapLevel);
   const roleId = useApp((s) => s.role);
   const page = useApp((s) => s.page);
   const mapFocus = useApp((s) => s.mapFocus);
@@ -128,15 +129,15 @@ export function NationMap({ nodes, scaleRef, lod }: NationMapProps) {
     const out: MapLabel[] = [];
     for (const n of drillables) {
       const active = mapFocus === n.store.id || hover === n.store.id || storeId === n.store.id;
-      out.push({ id: `st:${n.store.id}`, position: project(n.store.lng, n.store.lat, 0.5), title: n.store.name, detail: active ? n.headline : `#${n.store.number} · open the twin`, priority: active ? 100 : spotlight(n) ? 85 : 78, kind: 'store', markerPx: 14 });
+      out.push({ id: `st:${n.store.id}`, position: project(n.store.lng, n.store.lat, 0.5), title: n.store.name, detail: active ? n.headline : lod === 'cluster' ? undefined : 'Open the twin', priority: active ? 100 : spotlight(n) ? 85 : 78, kind: 'store', markerPx: 14 });
     }
     const focus = nodes.find((n) => n.store.id === mapFocus || n.store.id === hover);
     if (focus && !focus.store.drillable) out.push({ id: `st:${focus.store.id}`, position: project(focus.store.lng, focus.store.lat, 0.5), title: focus.store.name, detail: focus.headline, priority: 99, kind: 'store', markerPx: 6 });
-    const bigEnough = lod === 'cluster' ? 70 : 8;
-    const meta = KPI_META[lead];
+    // Zoomed out, the map names only the featured stores; city names and counts arrive as you zoom in.
+    const bigEnough = lod === 'cluster' ? (mapLevel === 0 ? 1e9 : 60) : 8;
     for (const m of metros) {
       if (m.list.length < bigEnough || Number.isNaN(m.lead)) continue;
-      out.push({ id: `cl:${m.market.name}`, position: m.position, title: m.market.name, detail: `${fmtInt(m.list.length)} stores · ${meta.short.toLowerCase()} ${formatKpi(meta, m.lead)}${m.attention ? ` · ${m.attention} need someone` : ''}`, priority: (m.mine ? 50 : 22) + Math.min(20, m.list.length / 20), kind: 'cluster', markerPx: 4 });
+      out.push({ id: `cl:${m.market.name}`, position: m.position, title: m.market.name, detail: `${fmtInt(m.list.length)} stores${m.attention ? ` · ${m.attention} need someone` : ''}`, priority: (m.mine ? 50 : 22) + Math.min(20, m.list.length / 20), kind: 'cluster', markerPx: 4 });
     }
     if (overlays.weather)
       for (const w of WEATHER) {
@@ -146,7 +147,7 @@ export function NationMap({ nodes, scaleRef, lod }: NationMapProps) {
     if (overlays.flu) for (const f of flu.filter((x) => x.level >= 4)) out.push({ id: `flu:${f.market.name}`, position: project(f.market.lng, f.market.lat, 0.3), title: `${FLU_LEVELS[f.level - 1]} cold and flu`, detail: f.market.name, priority: 34 + f.level, kind: 'event', markerPx: 10 });
     if (overlays.events) for (const e of EVENTS) out.push({ id: e.id, position: project(e.lng, e.lat, 0.4), title: e.name, detail: `${e.market} · ${e.when}`, priority: scenarios.includes('festival') ? 45 : 26, kind: 'event', markerPx: 6 });
     return out;
-  }, [showMarkers, drillables, metros, mapFocus, hover, storeId, overlays, scenarios, lod, nodes, flu, lead, spotlight]);
+  }, [showMarkers, drillables, metros, mapFocus, hover, storeId, overlays, scenarios, lod, nodes, flu, lead, spotlight, mapLevel]);
 
   const onPick = useCallback((n: StoreNode | null) => n && setMapFocus(n.store.id), [setMapFocus]);
   const onOpen = useCallback((n: StoreNode | null) => n && flyIn(n.store.id), [flyIn]);

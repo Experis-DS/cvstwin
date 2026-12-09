@@ -1,5 +1,5 @@
 import { useApp } from '../state/store';
-import { METROS, STATES, REGION_BBOX, bboxCentre, levelFor, metroInDirection, nearestMetro, nearestState, regionOfState, stateAt, zoomToFit, type MetroPlace, type StatePlace } from './places';
+import { METROS, STATES, REGION_BBOX, CONUS_BBOX, bboxCentre, fitZoom, levelFor, nearestMetro, nearestState, regionOfState, stateAt, zoomToFit, type MetroPlace, type StatePlace } from './places';
 
 /**
  * Map navigation shared by the click ladder (NationMap) and the camera
@@ -14,26 +14,43 @@ export interface MapGoal {
   z: number;
 }
 
-/** National centre in km (the map's rest position). */
+/** World anchor of the screen centre in km (the camera looks here). */
 export const NATIONAL = { zoom: 1, x: 420, z: 230 };
-/** The whole-country frame: the same zoom, with the map held left of centre so the rail on the right covers ocean, not stores. */
-export const NATIONAL_VIEW = { zoom: 0.76, x: 1050, z: 330 };
 export const SNAP_ZOOM = 1.6;
+export const ZOOM_MAX = 26;
 
-export const nav: { goal: MapGoal | null; snap: MetroPlace | null; dragging: boolean; snapScreen: [number, number] | null } = { goal: { ...NATIONAL_VIEW }, snap: null, dragging: false, snapScreen: null };
+/** The side panel covers this much of the right edge on the map; fit and centre into what is left. */
+const RAIL_PX = 400;
+const TOP_PX = 170;
+const vw = () => (typeof window !== 'undefined' ? window.innerWidth : 1600);
+const vh = () => (typeof window !== 'undefined' ? window.innerHeight : 900);
+const rail = () => (vw() < 900 ? 0 : RAIL_PX);
+const aspect = () => (vw() - rail()) / Math.max(1, vh());
+/** km to shift a goal centre so it sits mid-way in the uncovered width, at a given zoom. */
+const railShiftKm = (zoom: number) => ((rail() / 2) * (3000 / Math.max(1, vh()))) / zoom;
 
-/** The HQ rail covers ~440 px on the right; fit and centre into what's left. */
-const RAIL_PX = 440;
-const aspect = () => (typeof window !== 'undefined' ? (window.innerWidth - RAIL_PX) / Math.max(1, window.innerHeight) : 16 / 9);
-/** km to shift a goal centre so it sits mid-way in the uncovered width, at a given zoom (VIEW_H_KM / viewport height per px). */
-const railShiftKm = (zoom: number) => (typeof window !== 'undefined' ? (RAIL_PX / 2) * (3000 / Math.max(1, window.innerHeight)) / zoom : 0);
+/**
+ * The whole-country frame for this window: the lower 48 fitted into the space left of the
+ * side panel and below the bars. Recomputed on resize, so it is never cut off.
+ */
+export function homeView(): MapGoal {
+  // Fit into the height left under the bars as well as the width left of the panel.
+  const usable = (vh() - TOP_PX) / Math.max(1, vh());
+  const zoom = Math.max(0.3, Math.min(1.15, fitZoom(CONUS_BBOX, (aspect() * 0.97) / usable, 0.8 * usable)));
+  const c = bboxCentre(CONUS_BBOX);
+  return { zoom, x: c.x + railShiftKm(zoom), z: c.z - ((TOP_PX / 2) * (3000 / Math.max(1, vh()))) / zoom };
+}
+export const minZoom = () => homeView().zoom;
+
+export const nav: { goal: MapGoal | null; snap: MetroPlace | null; dragging: boolean; snapScreen: [number, number] | null; now: MapGoal; atHome: boolean } = { goal: homeView(), snap: null, dragging: false, snapScreen: null, now: homeView(), atHome: true };
 
 function setPlace(p: { region?: string; state?: string; market?: string }) {
   useApp.getState().setMapPlace(p);
 }
 
 export function goNational() {
-  nav.goal = { ...NATIONAL_VIEW };
+  nav.goal = homeView();
+  nav.atHome = true;
   nav.snap = null;
   setPlace({});
 }
@@ -43,6 +60,7 @@ export function goRegion(region: string) {
   if (!b) return;
   const c = bboxCentre(b);
   const zoom = Math.min(3.8, zoomToFit(b, aspect(), 0.8));
+  nav.atHome = false;
   nav.goal = { zoom, x: c.x + railShiftKm(zoom), z: c.z };
   nav.snap = null;
   setPlace({ region });
@@ -51,12 +69,14 @@ export function goRegion(region: string) {
 export function goState(state: StatePlace) {
   const c = bboxCentre(state.bbox);
   const zoom = Math.max(4.2, Math.min(11.5, zoomToFit(state.bbox, aspect(), 0.78)));
+  nav.atHome = false;
   nav.goal = { zoom, x: c.x + railShiftKm(zoom), z: c.z };
   nav.snap = null;
   setPlace({ region: regionOfState(state.name), state: state.name });
 }
 
 export function goMetro(m: MetroPlace, zoom = 20) {
+  nav.atHome = false;
   nav.goal = { zoom, x: m.x + railShiftKm(zoom), z: m.z };
   nav.snap = m;
   setPlace({ region: m.region, state: m.state ?? nearestState(m.x, m.z).name, market: m.name });
@@ -115,25 +135,40 @@ export function placeFromCentre(x: number, z: number, zoom: number) {
 export function zoomAtCursor(p: { x: number; z: number }, w: { x: number; z: number }, zoom: number) {
   nav.snap = null;
   nav.snapScreen = null;
-  if (zoom < 1.25) {
-    nav.goal = { ...NATIONAL_VIEW, zoom };
+  const home = homeView();
+  if (zoom <= home.zoom * 1.12) {
+    // Zoomed all the way out: settle on the whole-country frame.
+    nav.goal = home;
+    nav.atHome = true;
     setPlace({});
     return;
   }
+  nav.atHome = false;
   const x = p.x + (NATIONAL.x - w.x) / zoom;
   const z = p.z + (NATIONAL.z - w.z) / zoom;
   nav.goal = { zoom, x, z };
   placeFromCentre(x, z, zoom);
 }
 
-/** After a drag: the metro the drag was heading for, else the nearest to the new centre. */
-export function snapAfterDrag(cx: number, cz: number, dx: number, dz: number, zoom: number) {
-  if (zoom < SNAP_ZOOM) {
-    placeFromCentre(cx, cz, zoom);
-    return;
-  }
-  const m = (Math.hypot(dx, dz) > 20 ? metroInDirection(cx, cz, dx, dz, nav.snap?.name) : null) ?? nearestMetro(cx, cz);
-  nav.snap = m;
-  nav.goal = { zoom, x: m.x, z: m.z };
-  setPlace({ region: m.region, state: m.state ?? undefined, market: m.name });
+/** Zoom buttons: step in or out about the centre of the view. */
+export function zoomStep(factor: number) {
+  const home = homeView();
+  const zoom = Math.max(home.zoom, Math.min(ZOOM_MAX, nav.now.zoom * factor));
+  nav.snap = null;
+  if (zoom <= home.zoom * 1.12) return goNational();
+  nav.atHome = false;
+  // Keep what is in the middle of the uncovered map in the middle.
+  const cx = nav.now.x - railShiftKm(nav.now.zoom);
+  nav.goal = { zoom, x: cx + railShiftKm(zoom), z: nav.now.z };
+  placeFromCentre(cx, nav.now.z, zoom);
 }
+
+/** After a drag: leave the map where the hand left it, and update the crumbs. */
+export function settleAfterDrag(cx: number, cz: number, zoom: number) {
+  nav.atHome = false;
+  nav.snap = null;
+  nav.goal = null;
+  placeFromCentre(cx - railShiftKm(zoom), cz, zoom);
+}
+
+if (typeof window !== 'undefined') (window as unknown as { __nav: typeof nav }).__nav = nav;

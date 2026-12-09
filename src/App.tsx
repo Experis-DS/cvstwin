@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Scene } from './scene/Scene';
 import { useApp, DRAWER_TABS, type DrawerTab, type Page } from './state/store';
 import { useStoreData } from './scene/useStoreData';
-import { TopBar, ContextBar, Scrubber, StopLabel, PresenterHud, Toast, goToScope } from './ui/Chrome';
+import { TopBar, ContextBar, Scrubber, MapControls, StopLabel, PresenterHud, Toast, goToScope } from './ui/Chrome';
 import { Drawer } from './ui/Drawer';
 import { AiPanel } from './ui/AiPanel';
 import { RightRail } from './ui/RightRail';
@@ -108,6 +108,7 @@ export default function App() {
       <Resets />
       <Experiments />
       <Scrubber />
+      <MapControls />
       <Lens />
       <ActivityPanel />
       <ReachComposer />

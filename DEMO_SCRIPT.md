@@ -13,14 +13,14 @@ Press `P` for the guided tour: it sets up each step below and shows the talking 
 | 7 | Waits | Five service points against their promise. | Pharmacy; message the manager. |
 | 8 | Traffic | In, out, time in store, by hour and weekday. | Click an underlined number. |
 | 9 | Conditions | Spills, trash, disorganized sections as alerts with a clock. | Assign the alert. |
-| 10 | Dashboard | Every question on one page, for your seat. | Ask "locked-case response time by area type". |
+| 10 | Dashboard | Every question in one list; one topic open at a time. | Ask "locked-case response time by area type". |
 | 11 | Resets | Done when the cameras see it. | Ask a store for proof. |
 | 12 | Test vs. control | Any change, read against matched stores. | Set up a test. |
 | 13 | Number to person | Every issue has an owner and a channel. | Open Activity. |
 
 Good deep links to keep open in tabs:
 
-- `?role=executive` the map
+- (no parameters) the whole-country map
 - `?role=insights` the dashboard
 - `?store=manhattan-midtown-west&zone=locked&tab=camera`
 - `?role=merchandising&page=resets&reset=coldflu`

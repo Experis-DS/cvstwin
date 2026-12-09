@@ -13,7 +13,6 @@ import { fetchViz } from '../ai/client';
 import { Icon, StatusMark, fmtInt } from './kit';
 import { Heatmap, LineChart, RankedRows, Empty } from './viz';
 import { FilterChips, goToScope } from './Chrome';
-import { KpiTile, useTrends } from './RightRail';
 import { LensNumber } from './Lens';
 import { PersonChip, ownerOfArea } from './Reach';
 import { Card, LockedSection, StockSection, WaitSection, TrafficSection, SignageSection, EngagementSection, ResetsSection, ConditionsSection, TestsSection, StoreTypesSection, AroundSection, type Slice } from './DashSections';
@@ -222,7 +221,7 @@ function AskBar({ role, scope, nodes }: { role: RoleDef; scope: Scope; nodes: St
       </form>
       {!answer && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-          {SUGGESTED_ASKS.slice(0, scope.kind === 'store' ? 0 : 5).map((s) => (
+          {SUGGESTED_ASKS.slice(0, scope.kind === 'store' ? 0 : 3).map((s) => (
             <button key={s} className="chip" onClick={() => ask(s)}>
               {s}
             </button>
@@ -295,31 +294,41 @@ function StandingSection({ slice, nodes }: { slice: Slice; nodes: StoreNode[] })
 
 /* ---------- page ---------- */
 
-const JUMPS: [string, string][] = [
-  ['locked', 'Locked cases'],
-  ['stock', 'Out-of-stocks'],
-  ['waits', 'Wait times'],
-  ['traffic', 'Traffic'],
-  ['signage', 'Signage'],
-  ['engagement', 'Categories'],
-  ['resets', 'Resets'],
-  ['conditions', 'Conditions'],
-  ['tests', 'Test vs. control'],
-  ['types', 'Store types'],
-  ['around', 'Around the stores'],
+/** One row per question. The page shows one at a time; the list is the summary. */
+interface Topic {
+  id: string;
+  label: string;
+  kpi?: KpiId;
+  /** Comfortable reading width for this topic's card. */
+  width: number;
+}
+const TOPICS: Topic[] = [
+  { id: 'locked', label: 'Locked cases', kpi: 'lockedResp', width: 900 },
+  { id: 'stock', label: 'Out-of-stocks', kpi: 'osa', width: 640 },
+  { id: 'waits', label: 'Wait times', kpi: 'waitRx', width: 640 },
+  { id: 'traffic', label: 'Traffic', kpi: 'traffic', width: 900 },
+  { id: 'signage', label: 'Signage', kpi: 'signage', width: 640 },
+  { id: 'engagement', label: 'Categories', kpi: 'catConv', width: 900 },
+  { id: 'resets', label: 'Resets', kpi: 'reset', width: 600 },
+  { id: 'conditions', label: 'Store conditions', kpi: 'clean', width: 600 },
+  { id: 'tests', label: 'Test vs. control', width: 600 },
+  { id: 'around', label: 'Around the stores', width: 640 },
+  { id: 'types', label: 'By kind of store', width: 900 },
 ];
 
-/** Which pair of sections leads for each seat. Everyone gets every section; the order follows the job. */
-const ORDER: Record<string, string[]> = {
-  storeManager: ['A', 'B', 'C', 'D', 'E'],
-  districtLeader: ['A', 'B', 'D', 'C', 'E'],
-  regionDirector: ['B', 'A', 'D', 'C', 'E'],
-  merchandising: ['C', 'A', 'D', 'E', 'B'],
-  pharmacyOps: ['B', 'E', 'D', 'A', 'C'],
-  assetProtection: ['A', 'D', 'C', 'B', 'E'],
-  insights: ['B', 'C', 'D', 'E', 'A'],
-  executive: ['B', 'A', 'C', 'D', 'E'],
-};
+/** Where each seat starts. Every seat can open every topic. */
+const FIRST: Record<string, string> = { storeManager: 'locked', districtLeader: 'locked', regionDirector: 'waits', merchandising: 'engagement', pharmacyOps: 'waits', assetProtection: 'locked', insights: 'traffic', executive: 'traffic' };
+
+function TopicRow({ topic, nodes, on, onClick, note }: { topic: Topic; nodes: StoreNode[]; on: boolean; onClick: () => void; note?: string }) {
+  const r = useMemo(() => (topic.kpi ? readKpi(nodes, topic.kpi) : null), [nodes, topic.kpi]);
+  return (
+    <button onClick={onClick} aria-pressed={on} style={{ display: 'grid', gridTemplateColumns: '12px minmax(0, 1fr) auto', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left', padding: '10px 12px', borderRadius: 10, border: `1px solid ${on ? STYLE.ruleStrong : 'transparent'}`, background: on ? STYLE.surface : 'transparent', boxShadow: on ? STYLE.shadowSm : 'none' }}>
+      {r && r.status !== 'good' ? <StatusMark status={r.status} size={8} /> : <span />}
+      <span style={{ fontSize: 14.5, fontWeight: on ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{topic.label}</span>
+      <span className="tnum" style={{ fontSize: 14, fontWeight: 600, color: r ? STYLE.text : STYLE.textMuted }}>{r ? (Number.isNaN(r.raw) ? '—' : r.value) : note}</span>
+    </button>
+  );
+}
 
 export function Dashboard() {
   const page = useApp((s) => s.page);
@@ -329,48 +338,29 @@ export function Dashboard() {
   const clearFilters = useApp((s) => s.clearFilters);
   const say = useApp((s) => s.say);
   const { nodes, role, scope, inScope, view, filters, filtered } = useScope();
-  const stores = useMemo(() => view.map((n) => n.store), [view]);
-  const trends = useTrends(role.focus, page === 'dashboard' ? stores : [], scenarios, 14);
   const slice = useMemo<Slice>(() => ({ view, scope, scenarios, hour, seed: `${scope.label}|${describeFilters(filters)}` }), [view, scope, scenarios, hour, filters]);
+  const [topicId, setTopicId] = useState(FIRST[role.id] ?? 'locked');
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    setTopicId(new URLSearchParams(location.search).get('topic') ?? FIRST[role.id] ?? 'locked');
     scroller.current?.scrollTo({ top: 0 });
-  }, [role.id, page]);
+  }, [role.id]);
   if (page !== 'dashboard') return null;
 
+  const topic = TOPICS.find((t) => t.id === topicId) ?? TOPICS[0];
   const flaggedStores = view.filter((n) => n.urgency >= 0.5).length;
-  const rows: Record<string, React.ReactNode> = {
-    A: (
-      <>
-        <LockedSection slice={slice} />
-        <StockSection slice={slice} />
-      </>
-    ),
-    B: (
-      <>
-        <WaitSection slice={slice} />
-        <TrafficSection slice={slice} />
-      </>
-    ),
-    C: (
-      <>
-        <EngagementSection slice={slice} />
-        <SignageSection slice={slice} />
-      </>
-    ),
-    D: (
-      <>
-        <ResetsSection slice={slice} />
-        <ConditionsSection slice={slice} />
-        <TestsSection />
-      </>
-    ),
-    E: (
-      <>
-        {scope.kind === 'store' ? <StandingSection slice={slice} nodes={nodes} /> : <StoreTypesSection slice={slice} />}
-        <AroundSection slice={slice} />
-      </>
-    ),
+  const section: Record<string, React.ReactNode> = {
+    locked: <LockedSection slice={slice} />,
+    stock: <StockSection slice={slice} />,
+    waits: <WaitSection slice={slice} />,
+    traffic: <TrafficSection slice={slice} />,
+    signage: <SignageSection slice={slice} />,
+    engagement: <EngagementSection slice={slice} />,
+    resets: <ResetsSection slice={slice} />,
+    conditions: <ConditionsSection slice={slice} />,
+    tests: <TestsSection />,
+    around: <AroundSection slice={slice} />,
+    types: scope.kind === 'store' ? <StandingSection slice={slice} nodes={nodes} /> : <StoreTypesSection slice={slice} />,
   };
 
   const exportAll = () => {
@@ -386,28 +376,20 @@ export function Dashboard() {
 
   return (
     <div ref={scroller} className="scroll" style={{ position: 'fixed', top: 56, left: 0, right: 0, bottom: 0, background: STYLE.bg, zIndex: 40 }}>
-      <div style={{ maxWidth: 1480, margin: '0 auto', padding: '22px 28px 56px' }}>
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '22px 28px 48px' }}>
         <header style={{ display: 'flex', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 13, color: STYLE.textMuted }}>
-              {role.label} view · as of {fmtHour(hour)}
-              {scenarios.length ? ` · ${scenarios.length} signal${scenarios.length > 1 ? 's' : ''} on` : ''}
-            </div>
-            <h1 style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.15, margin: '2px 0 0' }}>{scope.label}</h1>
+            <h1 style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.15 }}>{scope.label}</h1>
             <div className="tnum" style={{ fontSize: 14, color: STYLE.textMuted, marginTop: 3 }}>
               {scope.kind === 'store' ? (
                 `#${view[0]?.store.number} · ${view[0]?.store.district}`
               ) : (
                 <>
                   {fmtInt(view.length)} {filtered ? `of ${fmtInt(inScope.length)} ` : ''}stores
-                  {flaggedStores > 0 && (
-                    <>
-                      {' · '}
-                      <span style={{ color: STYLE.text }}>{fmtInt(flaggedStores)} need someone now</span>
-                    </>
-                  )}
+                  {flaggedStores > 0 && ` · ${fmtInt(flaggedStores)} need someone now`}
                 </>
               )}
+              {` · as of ${fmtHour(hour)}`}
             </div>
           </div>
           <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8 }}>
@@ -438,36 +420,19 @@ export function Dashboard() {
           <AskBar role={role} scope={scope} nodes={nodes} />
         </div>
 
-        {/* The headline measures for this seat. Every number opens its chart. */}
-        <section className="card" style={{ marginTop: 14, padding: '16px 18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '16px 22px' }}>
-          {role.focus.map((k) => (
-            <KpiTile key={k} id={k} nodes={view} trend={trends[k]} />
-          ))}
-        </section>
-
-        {/* One filter row for everything below. */}
-        <div style={{ position: 'sticky', top: 0, zIndex: 6, background: STYLE.bg, padding: '12px 0 10px', marginTop: 6, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderBottom: `1px solid ${STYLE.rule}` }}>
-          {scope.kind !== 'store' && (
-            <>
-              <FilterChips compact />
-              {filtered && (
-                <button className="btn ghost sm" onClick={clearFilters}>
-                  Clear
-                </button>
-              )}
-            </>
-          )}
-          <nav aria-label="Sections" style={{ width: '100%', margin: '0 0 0 -9px', display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-            {JUMPS.map(([id, label]) => (
-              <button key={id} className="btn ghost sm" onClick={() => document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-                {id === 'types' && scope.kind === 'store' ? 'Standing' : label}
+        {scope.kind !== 'store' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '14px 0 12px', marginTop: 4, borderBottom: `1px solid ${STYLE.rule}` }}>
+            <FilterChips compact />
+            {filtered && (
+              <button className="btn ghost sm" onClick={clearFilters}>
+                Clear
               </button>
-            ))}
-          </nav>
-        </div>
+            )}
+          </div>
+        )}
 
         {view.length === 0 ? (
-          <div className="card" style={{ marginTop: 14, padding: 28 }}>
+          <div className="card" style={{ marginTop: 16, padding: 28 }}>
             <div style={{ fontSize: 17, fontWeight: 600 }}>No stores match these filters</div>
             <p style={{ fontSize: 14, color: STYLE.textMuted, margin: '6px 0 14px' }}>{describeFilters(filters)} leaves nothing in {scope.label}. Clear a filter to see the stores again.</p>
             <button className="btn primary" onClick={clearFilters}>
@@ -475,22 +440,16 @@ export function Dashboard() {
             </button>
           </div>
         ) : (
-          <div className="dash-grid" style={{ marginTop: 14 }}>
-            {(ORDER[role.id] ?? ORDER.executive).map((k) => (
-              <Fragmentish key={k}>{rows[k]}</Fragmentish>
-            ))}
+          <div className="dash-split" style={{ marginTop: 16 }}>
+            <nav aria-label="Topics" style={{ display: 'grid', gap: 2, alignContent: 'start' }}>
+              {TOPICS.map((t) => (
+                <TopicRow key={t.id} topic={t.id === 'types' && scope.kind === 'store' ? { ...t, label: 'Where this store stands' } : t} nodes={view} on={t.id === topic.id} onClick={() => setTopicId(t.id)} note={t.id === 'tests' ? '5 tests' : t.id === 'around' ? (scenarios.length ? `${scenarios.length} on` : '') : ''} />
+              ))}
+            </nav>
+            <div style={{ minWidth: 0, maxWidth: topic.width }}>{section[topic.id]}</div>
           </div>
         )}
-
-        <footer style={{ marginTop: 22, fontSize: 12.5, color: STYLE.textMuted, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-          <span>Demonstration data: every figure is synthetic, and the twin, the map and these charts all read the same model.</span>
-        </footer>
       </div>
     </div>
   );
-}
-
-/** Keeps a pair of sections adjacent in the grid without adding a wrapper box. */
-function Fragmentish({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
 }

@@ -142,7 +142,7 @@ export const ROLES: RoleDef[] = [
     blurb: 'The estate on one page: where it stands, what is at risk, who has it.',
     persona: personFor('executive'),
     scope: { kind: 'estate', label: 'All stores' },
-    home: 'dashboard',
+    home: 'map',
     focus: ['traffic', 'osa', 'waitRx', 'lockedConv', 'signage', 'clean'],
     can: ['contact', 'export'],
     inbox: ['executive'],

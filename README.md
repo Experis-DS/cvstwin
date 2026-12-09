@@ -32,7 +32,8 @@ The role switcher (top right, or `V`) changes scope, lead measures and what you 
 | Store manager | One store | The twin |
 | District leader | A district | The map |
 | Region director | A region | The map |
-| Merchandising, Pharmacy operations, Asset protection, Insights, Executive | All stores | The dashboard |
+| Executive (the default) | All stores | The map |
+| Merchandising, Pharmacy operations, Asset protection, Insights | All stores | The dashboard |
 
 Every number opens its chart (30 days, weekday pattern, peers) and names its owner. Every owner can be messaged, called, paged, tasked or visited; what was sent is in Activity.
 
@@ -51,7 +52,19 @@ The briefing text and the Ask bar use an Anthropic model through `api/narrate.ts
 
 ## Deep links
 
-`?role=` `&page=twin|dashboard|resets|experiments` `&store=` `&zone=` `&tab=live|detail|camera|actions|why` `&scenarios=winterStorm,fluSurge` `&overlays=weather,flu,events` `&hour=` `&lens=<kpi>` `&exp=` `&reset=` `&activity` `&tour` `&fast`
+`?role=` `&page=twin|dashboard|resets|experiments` `&store=` `&zone=` `&tab=live|detail|camera|actions|why` `&topic=<dashboard topic>` `&scenarios=winterStorm,fluSurge` `&overlays=weather,flu,events` `&hour=` `&lens=<kpi>` `&exp=` `&reset=` `&activity` `&tour` `&fast`
+
+## Moving around
+
+| | Map | Store |
+|---|---|---|
+| Drag | Moves the map with your hand | Turns the store with your hand |
+| Two fingers on a trackpad | Pans, following your fingers | Walks through; sideways turns |
+| Pinch, or a mouse wheel | Zooms about the pointer | Pinch moves closer or further |
+| Shift-drag or right-drag | | Slides the store with your hand |
+| Buttons | Zoom in, zoom out, Whole country | Reset view |
+
+Add `?mouse=fly` for the inverted, camera-style drag.
 
 ## Keys
 

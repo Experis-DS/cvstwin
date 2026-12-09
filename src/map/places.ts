@@ -161,6 +161,12 @@ export function zoomToFit(b: Bbox, aspect = 16 / 9, margin = 0.82, max = 26) {
 
 export const bboxCentre = (b: Bbox) => ({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 });
 
+/** The lower 48 as one box, and the zoom that fits a box into a frame of the given aspect (may be below 1). */
+export const CONUS_BBOX: Bbox = Object.values(REGION_BBOX).reduce((a, b) => ({ minX: Math.min(a.minX, b.minX), minZ: Math.min(a.minZ, b.minZ), maxX: Math.max(a.maxX, b.maxX), maxZ: Math.max(a.maxZ, b.maxZ) }));
+export function fitZoom(b: Bbox, aspect: number, margin = 0.86) {
+  return Math.min((VIEW_H_KM * margin) / Math.max(40, b.maxZ - b.minZ), (VIEW_H_KM * aspect * margin) / Math.max(60, b.maxX - b.minX));
+}
+
 /** Ladder levels by zoom. */
 export type MapLevel = 0 | 1 | 2 | 3;
 export const LEVEL_NAME: Record<MapLevel, string> = { 0: 'National', 1: 'Region', 2: 'State', 3: 'City' };

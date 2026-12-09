@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import catalog from '../config/catalog.json';
 import { versionLabel, buildLabel } from '../version';
-import { goNational, goRegion, goState, goMetro } from '../map/nav';
+import { goNational, goRegion, goState, goMetro, zoomStep } from '../map/nav';
 import { STATES, METROS } from '../map/places';
 import { useApp, inboxFor, type Page } from '../state/store';
 import { storeById, describeStore, AREAS, LAYOUTS, FEATURES, filterCount, ESTATE_TOTAL } from '../data/stores';
@@ -37,10 +37,10 @@ function MapCrumbs() {
 /** Client and product as text — no logo asset. */
 export function Wordmark() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }} title={`Build ${buildLabel}`}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }} title={`Build ${buildLabel}`}>
       <span style={{ width: 22, height: 22, borderRadius: 6, background: ACCENT, flex: 'none' }} />
       <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>{catalog.client}</span>
-      <span style={{ fontSize: 14.5, color: STYLE.textMuted, whiteSpace: 'nowrap' }}>{catalog.program}</span>
+      <span className="hide-narrow" style={{ fontSize: 14.5, color: STYLE.textMuted, whiteSpace: 'nowrap' }}>{catalog.program}</span>
       <span title={`Demonstration build ${versionLabel}. Every store, person and figure is synthetic.`} style={{ fontSize: 11.5, color: STYLE.textMuted, border: `1px solid ${STYLE.rule}`, borderRadius: 999, padding: '1px 8px', whiteSpace: 'nowrap' }}>
         Demo · synthetic data
       </span>
@@ -49,7 +49,7 @@ export function Wordmark() {
 }
 
 const PAGES: { id: Page; label: string; icon: 'map' | 'chart' | 'reset' | 'flask'; hint: string }[] = [
-  { id: 'twin', label: 'Twin', icon: 'map', hint: 'The estate map and every store behind it (T)' },
+  { id: 'twin', label: 'Stores', icon: 'map', hint: 'The map and every store behind it (M)' },
   { id: 'dashboard', label: 'Dashboard', icon: 'chart', hint: 'Every priority on one page, for the stores you are looking at (D)' },
   { id: 'resets', label: 'Resets & signage', icon: 'reset', hint: 'Resets, flips and sign packages against their due dates (B)' },
   { id: 'experiments', label: 'Tests', icon: 'flask', hint: 'Test versus control (X)' },
@@ -70,7 +70,7 @@ export function goToScope(roleId: RoleId) {
   if (r.scope.kind === 'district' && r.scope.district) {
     const market = r.scope.district.replace(/ D\d+$/, '');
     const m = METROS.find((x) => x.name === market);
-    if (m) goMetro(m, 14);
+    if (m) goMetro(m, 8);
   } else if (r.scope.kind === 'region' && r.scope.region) goRegion(r.scope.region);
   else goNational();
 }
@@ -132,8 +132,6 @@ export function TopBar() {
   const view = useApp((s) => s.view);
   const page = useApp((s) => s.page);
   const storeId = useApp((s) => s.storeId);
-  const hour = useApp((s) => s.hour);
-  const live = useApp((s) => s.live);
   const activity = useApp((s) => s.activity);
   const roleId = useApp((s) => s.role);
   const activityOpen = useApp((s) => s.activityOpen);
@@ -144,7 +142,7 @@ export function TopBar() {
   return (
     <header style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 56, display: 'flex', alignItems: 'center', gap: 18, padding: '0 16px', borderBottom: `1px solid ${STYLE.rule}`, background: STYLE.surface, zIndex: 60 }}>
       <Wordmark />
-      <nav style={{ display: 'flex', gap: 2, alignItems: 'center', marginLeft: 6 }} aria-label="Pages">
+      <nav style={{ display: 'flex', gap: 2, alignItems: 'center', marginLeft: 6, flex: '1 1 0', minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' }} aria-label="Pages">
         {PAGES.map((p) => {
           const on = page === p.id;
           return (
@@ -159,7 +157,7 @@ export function TopBar() {
                 }
               }}
               className="btn ghost"
-              style={{ color: on ? STYLE.text : STYLE.textMuted, fontWeight: on ? 600 : 500, background: on ? STYLE.plane : 'transparent', height: 34 }}
+              style={{ color: on ? STYLE.text : STYLE.textMuted, fontWeight: on ? 600 : 500, background: on ? STYLE.plane : 'transparent', height: 34, flexShrink: 0 }}
             >
               <Icon name={p.icon} size={15} />
               {p.label}
@@ -167,7 +165,7 @@ export function TopBar() {
           );
         })}
         {page === 'twin' && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, marginLeft: 6, fontSize: 13.5 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, marginLeft: 6, fontSize: 13.5, minWidth: 0, overflow: 'hidden' }}>
             {view === 'nation' && <MapCrumbs />}
             {store && (
               <>
@@ -182,11 +180,7 @@ export function TopBar() {
           </span>
         )}
       </nav>
-      <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center' }}>
-        <span className="tnum" style={{ fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 7, color: STYLE.textMuted, whiteSpace: 'nowrap' }} title="Store-local time. Drag the timeline to scrub the day.">
-          <span style={{ width: 7, height: 7, borderRadius: '50%', background: live ? ACCENT : STYLE.textFaint }} />
-          {fmtHour(hour)} {live ? 'live' : 'scrubbed'}
-        </span>
+      <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
         <button className="btn ghost" style={{ height: 34, color: hud ? STYLE.text : STYLE.textMuted, background: hud ? STYLE.plane : 'transparent' }} onClick={a.togglePresenterHud} title="Guided tour of the eleven priorities (P, then ← →)">
           <Icon name="play" size={14} />
           Tour
@@ -397,6 +391,40 @@ function OverlayChipsCompact() {
   );
 }
 
+/** Zoom buttons on the map, so it works the same with a mouse, a trackpad or neither. */
+export function MapControls() {
+  const page = useApp((s) => s.page);
+  const view = useApp((s) => s.view);
+  if (page !== 'twin' || view !== 'nation') return null;
+  const b: React.CSSProperties = { width: 36, height: 36, padding: 0, justifyContent: 'center', border: 'none', borderRadius: 0, background: 'transparent' };
+  return (
+    <div style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 30, display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: STYLE.shadowSm }}>
+        <button className="btn" style={b} onClick={() => zoomStep(1.8)} aria-label="Zoom in" title="Zoom in">
+          <Icon name="plus" size={16} />
+        </button>
+        <span style={{ height: 1, background: STYLE.rule }} />
+        <button className="btn" style={b} onClick={() => zoomStep(1 / 1.8)} aria-label="Zoom out" title="Zoom out">
+          <Icon name="minus" size={16} />
+        </button>
+      </div>
+      <button
+        className="btn"
+        style={{ height: 36, boxShadow: STYLE.shadowSm }}
+        onClick={() => {
+          useApp.getState().setMapFocus(null);
+          goNational();
+        }}
+        title="Fit every store in the window"
+      >
+        <Icon name="fit" size={14} />
+        Whole country
+      </button>
+      <span style={{ fontSize: 12, color: STYLE.textMuted, background: 'rgba(252,252,252,0.85)', padding: '2px 8px', borderRadius: 6 }}>Drag to move · scroll or pinch to zoom · click a store to open it</span>
+    </div>
+  );
+}
+
 /** Time scrubber across the store day. Overrides the live clock while in use. */
 export function Scrubber() {
   const hour = useApp((s) => s.hour);
@@ -404,7 +432,9 @@ export function Scrubber() {
   const setHour = useApp((s) => s.setHour);
   const setLive = useApp((s) => s.setLive);
   const page = useApp((s) => s.page);
-  if (page !== 'twin') return null;
+  const view = useApp((s) => s.view);
+  // The day scrubber belongs to a store. The map always shows now.
+  if (page !== 'twin' || view === 'nation') return null;
   const ticks = Array.from({ length: CLOSE_HOUR - OPEN_HOUR + 1 }, (_, i) => OPEN_HOUR + i);
   const pos = (h: number) => `${((h - OPEN_HOUR) / (CLOSE_HOUR - OPEN_HOUR)) * 100}%`;
   return (

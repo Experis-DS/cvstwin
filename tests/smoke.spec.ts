@@ -20,15 +20,27 @@ test('map opens for a district leader with the rail and filters', async ({ page 
 });
 
 test('each seat lands on its own home', async ({ page }) => {
-  for (const [role, text] of [['storeManager', 'This store right now'], ['executive', 'All stores'], ['merchandising', 'All stores']] as const) {
+  for (const [role, text] of [['storeManager', 'This store right now'], ['executive', 'Whole country'], ['merchandising', 'All stores']] as const) {
     await page.goto(`/?fast&role=${role}`);
     await expect(page.getByText(text).first()).toBeVisible();
   }
 });
 
-test('dashboard shows every section and answers a question', async ({ page }) => {
+test('opens on the whole-country map, and a store is one click away', async ({ page }) => {
+  await page.goto('/?fast');
+  await expect(page.getByRole('button', { name: 'Whole country' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await page.getByRole('button', { name: /Manhattan/ }).first().click();
+  await expect(page.getByText('Needs a hand')).toBeVisible();
+});
+
+test('dashboard shows one topic at a time and answers a question', async ({ page }) => {
   await page.goto('/?fast&role=insights');
-  for (const h of ['Locked cases', 'Out-of-stocks and inventory', 'Wait times', 'Traffic and time in store', 'Signage compliance', 'Category engagement', 'Assortment resets', 'Store conditions', 'Test versus control', 'By kind of store', 'Around the stores']) await expect(page.getByRole('heading', { name: h })).toBeVisible();
+  const topics = page.getByRole('navigation', { name: 'Topics' });
+  for (const [row, heading] of [['Locked cases', 'Locked cases'], ['Out-of-stocks', 'Out-of-stocks and inventory'], ['Wait times', 'Wait times'], ['Traffic', 'Traffic and time in store'], ['Signage', 'Signage compliance'], ['Categories', 'Category engagement'], ['Resets', 'Assortment resets'], ['Store conditions', 'Store conditions'], ['Test vs. control', 'Test versus control'], ['Around the stores', 'Around the stores'], ['By kind of store', 'By kind of store']]) {
+    await topics.getByRole('button', { name: new RegExp('^' + row.replace('.', '\\.')) }).click();
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+  }
   await page.getByLabel('Ask a question about these stores').fill('worst 10 districts by pharmacy wait');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Send to the owner')).toBeVisible();

@@ -134,7 +134,7 @@ export const TOUR: TourStep[] = [
   {
     id: 'dashboard',
     title: 'The dashboard',
-    talkingPoint: 'Every question, one page, for the seat you are in. Category engagement with end caps and seasonal, the traffic heatmap, waits, signage, resets. Ask in plain words and it charts the answer; every number opens its own chart and names its owner.',
+    talkingPoint: 'Every question in one list, with its number, and one topic open at a time: category engagement with end caps and seasonal, the traffic heatmap, waits, signage, resets. Ask in plain words and it charts the answer; every number opens its own chart and names its owner.',
     nextClick: 'Ask: "locked-case response time by area type". Then →.',
     run: () => {
       seat('insights');

@@ -126,7 +126,7 @@ const SEED: ActivityItem[] = [
 
 function initialRole(): RoleId {
   const p = new URLSearchParams(location.search).get('role');
-  return ROLES.some((r) => r.id === p) ? (p as RoleId) : 'districtLeader';
+  return ROLES.some((r) => r.id === p) ? (p as RoleId) : 'executive';
 }
 
 interface AppState {
@@ -253,7 +253,7 @@ export const useApp = create<AppState>((set, get) => ({
   tick: 0,
   scenarios: [],
 
-  overlays: { weather: true, flu: false, events: false },
+  overlays: { weather: false, flu: false, events: false },
   filters: { ...NO_FILTERS, features: {} },
   mapFocus: null,
   mapPlace: {},
@@ -275,7 +275,8 @@ export const useApp = create<AppState>((set, get) => ({
   aiPanelOpen: true,
   pendingZone: null,
   labelsOn: true,
-  mouseMode: new URLSearchParams(location.search).get('mouse') === 'grab' ? 'grab' : 'fly',
+  // Natural by default: the scene follows the hand when you drag to turn or pan. `?mouse=fly` inverts it.
+  mouseMode: new URLSearchParams(location.search).get('mouse') === 'fly' ? 'fly' : 'grab',
 
   goNation: () => set({ view: 'nation', zoneId: null, cameraMode: 'path', mapFocus: null }),
   flyIn: (storeId, opts) => set({ view: 'flyin', storeId, zoneId: null, pathTarget: 0, cameraMode: 'path', mapFocus: null, page: 'twin', lens: null, focusPoint: null, pendingZone: opts?.zoneId ? { zoneId: opts.zoneId, tab: opts.tab, fixture: opts.fixture } : null }),

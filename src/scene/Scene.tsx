@@ -13,7 +13,7 @@ import { project } from '../map/projection';
 import { storeById } from '../data/stores';
 import type { StoreNode } from '../data/rollup';
 import { useWorldData } from './useWorldData';
-import { nav, goNational, ladderClick, snapAfterDrag, zoomAtCursor } from '../map/nav';
+import { nav, goNational, ladderClick, settleAfterDrag, zoomAtCursor, minZoom, ZOOM_MAX } from '../map/nav';
 import { levelFor } from '../map/places';
 
 /**
@@ -27,7 +27,6 @@ const MAP_TGT = new THREE.Vector3(420, 0, 230);
 const FLY_SECONDS = 3.4;
 const FAST = typeof location !== 'undefined' && new URLSearchParams(location.search).has('fast');
 /** Map zoom range: 1 = whole nation, 26 ≈ one metro. */
-const ZOOM_MAX = 26;
 
 export function Scene() {
   const storeId = useApp((s) => s.storeId);
@@ -101,7 +100,7 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
   const st = useRef({
-    zoom: 1,
+    zoom: minZoom(),
     pos: MAP_CAM.clone(),
     tgt: MAP_TGT.clone(),
     mouse: new THREE.Vector2(),
@@ -129,6 +128,20 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
       const sc = scaleRef.current;
       return { x: (hit.x - mapPan.x) / sc, z: (hit.z - mapPan.z) / sc, wx: hit.x, wz: hit.z };
     };
+    /** World point on the floor under a screen point. */
+    const worldAt = (cx: number, cy: number, out: THREE.Vector3) => {
+      ndc.set((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      return ray.ray.intersectPlane(floor, out);
+    };
+    const w0 = new THREE.Vector3();
+    const w1 = new THREE.Vector3();
+    /** Move the map by a screen delta so it tracks the hand one to one at any zoom. */
+    const panBy = (fromX: number, fromY: number, toX: number, toY: number) => {
+      if (!worldAt(fromX, fromY, w0) || !worldAt(toX, toY, w1)) return;
+      mapPan.x += w1.x - w0.x;
+      mapPan.z += w1.z - w0.z;
+    };
     const centreKm = () => {
       const sc = scaleRef.current;
       return { x: (MAP_TGT.x - mapPan.x) / sc, z: (MAP_TGT.z - mapPan.z) / sc };
@@ -136,9 +149,24 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
     const onWheel = (e: WheelEvent) => {
       const app = useApp.getState();
       if (app.view !== 'nation') return;
+      // The map owns the gesture: no page zoom on pinch, no rubber-band scroll.
+      e.preventDefault();
       const s = st.current;
-      s.zoom = THREE.MathUtils.clamp(s.zoom * Math.exp(-e.deltaY * 0.0012), 1, ZOOM_MAX);
-      // Zoom about the cursor: the point under the pointer stays put.
+      const pinch = e.ctrlKey || e.metaKey;
+      // A trackpad's two-finger scroll reports wheelDelta as exactly -3x delta; a mouse wheel reports steps of 120.
+      const legacy = (e as WheelEvent & { wheelDeltaY?: number; wheelDeltaX?: number });
+      const trackpad = !pinch && e.deltaMode === 0 && legacy.wheelDeltaY !== undefined && legacy.wheelDeltaY === -3 * e.deltaY && legacy.wheelDeltaX === -3 * e.deltaX;
+      if (trackpad) {
+        // Two fingers pan, and the map follows the fingers (the system's natural-scroll setting is already in the deltas).
+        panBy(e.clientX, e.clientY, e.clientX - e.deltaX, e.clientY - e.deltaY);
+        nav.goal = null;
+        nav.snap = null;
+        nav.atHome = false;
+        return;
+      }
+      // Pinch or a mouse wheel zooms about the cursor: the point under the pointer stays put.
+      const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+      s.zoom = THREE.MathUtils.clamp(s.zoom * Math.exp(-dy * (pinch ? 0.012 : 0.0016)), minZoom(), ZOOM_MAX);
       const km = kmAt(e.clientX, e.clientY);
       if (km) zoomAtCursor(km, { x: km.wx, z: km.wz }, s.zoom);
       else {
@@ -154,19 +182,15 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
       dragPx = 0;
       focusAtDown = useApp.getState().mapFocus;
     };
-    const onUp = (e: PointerEvent) => {
+    const onUp = () => {
       if (!dragging) return;
       dragging = false;
       nav.dragging = false;
       if (useApp.getState().view !== 'nation' || !start) return;
       if (dragPx > 4) {
-        // Drag released while zoomed in: settle on the metro the drag was heading for.
-        const s = st.current;
-        const k = 5.6 / s.zoom;
-        const dx = -(e.clientX - start[0]) * k; // the view moves against the drag
-        const dz = -(e.clientY - start[1]) * k;
+        // The map stays where the hand left it.
         const c = centreKm();
-        snapAfterDrag(c.x, c.z, dx / scaleRef.current, dz / scaleRef.current, s.zoom);
+        settleAfterDrag(c.x, c.z, st.current.zoom);
       }
     };
     const onClick = (e: MouseEvent) => {
@@ -191,9 +215,7 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
     const onMove = (e: PointerEvent) => {
       st.current.mouse.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
       if (dragging && last && start && useApp.getState().view === 'nation') {
-        const k = 5.6 / st.current.zoom;
-        mapPan.x += (e.clientX - last[0]) * k;
-        mapPan.z += (e.clientY - last[1]) * k;
+        panBy(last[0], last[1], e.clientX, e.clientY);
         last = [e.clientX, e.clientY];
         dragPx = Math.hypot(e.clientX - start[0], e.clientY - start[1]);
         if (dragPx > 4) {
@@ -202,13 +224,38 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
         }
       }
     };
-    el.addEventListener('wheel', onWheel, { passive: true });
+    // Safari reports a trackpad pinch as gesture events rather than ctrl-wheel.
+    let pinch0 = 1;
+    const onGestureStart = (e: Event) => {
+      if (useApp.getState().view !== 'nation') return;
+      e.preventDefault();
+      pinch0 = st.current.zoom;
+    };
+    const onGestureChange = (e: Event) => {
+      if (useApp.getState().view !== 'nation') return;
+      e.preventDefault();
+      const g = e as Event & { scale?: number; clientX?: number; clientY?: number };
+      st.current.zoom = THREE.MathUtils.clamp(pinch0 * (g.scale ?? 1), minZoom(), ZOOM_MAX);
+      const km = kmAt(g.clientX ?? window.innerWidth / 2, g.clientY ?? window.innerHeight / 2);
+      if (km) zoomAtCursor(km, { x: km.wx, z: km.wz }, st.current.zoom);
+    };
+    el.addEventListener('gesturestart', onGestureStart);
+    el.addEventListener('gesturechange', onGestureChange);
+    el.addEventListener('wheel', onWheel, { passive: false });
+    // Keep the whole country in frame when the window changes size.
+    const onResize = () => {
+      if (useApp.getState().view === 'nation' && nav.atHome) goNational();
+    };
+    window.addEventListener('resize', onResize);
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('click', onClick);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointermove', onMove);
     return () => {
       el.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', onResize);
+      el.removeEventListener('gesturestart', onGestureStart);
+      el.removeEventListener('gesturechange', onGestureChange);
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('click', onClick);
       window.removeEventListener('pointerup', onUp);
@@ -224,7 +271,7 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
     if (app.view === 'nation') {
       if (s.lastView !== 'nation') {
         // Returning from a store: reset to the national frame.
-        s.zoom = 1;
+        s.zoom = minZoom();
         mapPan.set(0, 0, 0);
         s.pos.copy(MAP_CAM);
         s.tgt.copy(MAP_TGT);
@@ -244,6 +291,7 @@ function MapCamera({ scaleRef, layoutStop, nodesRef }: { scaleRef: React.Mutable
         mapPan.x = THREE.MathUtils.damp(mapPan.x, THREE.MathUtils.clamp(mapPan.x, -2400 * s.zoom, 2400 * s.zoom), 6, d);
         mapPan.z = THREE.MathUtils.damp(mapPan.z, THREE.MathUtils.clamp(mapPan.z, -1500 * s.zoom, 1500 * s.zoom), 6, d);
       }
+      nav.now = { zoom: scaleRef.current, x: (MAP_TGT.x - mapPan.x) / scaleRef.current, z: (MAP_TGT.z - mapPan.z) / scaleRef.current };
       const level = levelFor(s.zoom);
       if (level !== app.mapLevel) app.setMapLevel(level);
       s.pos.lerp(MAP_CAM, 1 - Math.exp(-d * 4));
